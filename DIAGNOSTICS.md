@@ -5,8 +5,9 @@
 The open-ended diagnostic cycle is no longer the development plan. Its evidence
 and unresolved hypotheses are retained below; former priorities and proposed
 next diagnostics are historical, superseded by DECISIONS.md D-030.
-The next implementation is human PGN ingestion, followed by the bounded
-sequence in ROADMAP.md. Diagnostics may support the three controlled training
+The bounded sequence and current next implementation are maintained in
+[CURRENT_STATE.md](CURRENT_STATE.md) and [ROADMAP.md](ROADMAP.md), rather than this
+historical diagnostic record. Diagnostics may support the three controlled training
 attempts, but are not an additional unbounded prerequisite milestone.
 
 ## Purpose

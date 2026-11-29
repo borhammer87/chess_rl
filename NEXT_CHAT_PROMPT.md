@@ -2,7 +2,8 @@
 
 We are continuing a Chess Reinforcement Learning project.
 
-The attached ZIP repository is the only source of truth.
+The current supplied repository is the only source of truth. Use the local working
+repository when available; extract a supplied ZIP only for an archive-based session.
 
 Do not use previous conversations, memory or summaries to determine the current
 state of the project.
@@ -13,8 +14,8 @@ state of the project.
 
 Before proposing any repository-specific modification:
 
-1. Extract the supplied ZIP.
-2. Inspect the repository structure.
+1. Locate the current repository (or extract the supplied ZIP).
+2. Inspect the repository structure and Git status, preserving existing staged work.
 3. Read all project Markdown files.
 4. Read every source file relevant to the requested change.
 5. Read the related tests.
@@ -22,11 +23,11 @@ Before proposing any repository-specific modification:
 7. Follow `PROJECT_RULES.md`.
 8. Only then propose the next development step.
 
-If the ZIP cannot actually be inspected, state that limitation instead of
+If the repository cannot actually be inspected, state that limitation instead of
 making assumptions.
 
-If the local repository has changed since the supplied ZIP, request a fresh ZIP
-before proposing a new repository-specific modification.
+If an archive is the only available source and has become stale, request a fresh
+snapshot. When the local repository is available, inspect its current files directly.
 
 ---
 
@@ -50,10 +51,10 @@ documents are available.
 
 ## Current focus
 
-Follow CURRENT_STATE.md and ROADMAP.md. The active milestone is demonstration-
-assisted DQN retaining Spatial State-Action DQN. Reward extraction is complete;
-human PGN ingestion is next. PGN/puzzle ingestion and the simplified DQfD-inspired
-loss are not implemented. Do not restart the open-ended diagnostic cycle.
+Determine completed work and the next increment from CURRENT_STATE.md and ROADMAP.md,
+not a duplicated status snapshot in this reusable prompt. The bounded direction is
+demonstration-assisted DQN retaining Spatial State-Action DQN. Do not restart the
+open-ended diagnostic cycle. Propose and review the next increment before coding.
 
 Preserve complete same-player transitions from completed human games, including
 resignations, without inventing terminal rewards from result headers. Follow the
@@ -85,8 +86,8 @@ change locally.
 Do not claim that a local modification has been made when only instructions
 have been provided.
 
-Do not advance to another repository-specific change after the user's local
-repository has diverged from the inspected ZIP without obtaining a fresh ZIP.
+Reinspect changed local files before advancing to another repository-specific change;
+obtain a fresh archive when working only from a stale ZIP.
 
 Challenge unsupported assumptions instead of automatically agreeing with them.
 

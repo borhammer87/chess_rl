@@ -40,7 +40,7 @@ The repository currently keeps two model approaches in parallel: the original fi
 
 ## Installation
 
-The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.0`.
+The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.3`.
 
 The repository metadata currently does not declare runtime dependencies. A working development environment therefore needs the project installed/importable plus the libraries used by the source and tests, notably PyTorch, `python-chess`, NumPy and pytest.
 
@@ -84,18 +84,20 @@ The balanced evaluation score is `(wins + 0.5 * draws) / episodes`; truncated ga
 
 Move from open-ended mate diagnostics to demonstration-assisted DQN with the
 existing Spatial State-Action architecture. The reusable reward composition is
-implemented; human PGN ingestion, puzzle ingestion and a simplified DQfD-inspired
-loss are **planned, not implemented**. No demonstration training command exists.
+implemented, along with human PGN and Lichess tactical puzzle ingestion. The next
+increment is the simplified DQfD-inspired demonstration loss, which is **not
+implemented**. No demonstration training command exists.
 
-Planned sources are human Lichess games (including completed resignations without
-invented terminal rewards) and Lichess mate-in-one/two/three puzzles. Preserve
+Supported sources are standard human PGNs (including completed resignations without
+invented terminal rewards) and Lichess mate-in-one/two/three puzzle CSVs. Preserve
 human, tactical and ordinary agent-generated experience as distinct sources.
 Endgame tablebase demonstrations may be considered later.
 
 The sequence is reward extraction, PGN ingestion, puzzle ingestion, demonstration
 loss, dataset preparation, pretraining/evaluation, then continued RL with both
 demonstrations and online experience. See [ROADMAP.md](ROADMAP.md).
-There is a maximum budget of three controlled training attempts. Actual full-game
+There is a maximum budget of three controlled training attempts; none has run.
+No demonstration-assisted training or resulting strength improvement is reported. Actual full-game
 strength improvement is the success criterion; approximately 1200 Elo is a
 longer-term objective, not a rating achieved by this project. The detailed
 acceptance policy and limitations are in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -103,6 +105,26 @@ acceptance policy and limitations are in [ARCHITECTURE.md](ARCHITECTURE.md).
 Historical commands below describe existing capabilities, not a request to rerun
 experiments. The completed ranking run achieved 10/141 greedy mates; specialized
 KQK pair fitting did not establish reliable global mate selection or general strength.
+
+## Demonstration ingestion
+
+[iter_pgn_demonstrations(stream, source=...)](src/chess_rl/training/demonstrations.py)
+reads one standard initial-position game at a time and yields a `DemonstrationGame`
+or `RejectedGame`. Both players contribute complete same-player transitions.
+[iter_lichess_puzzles(stream, source=...)](src/chess_rl/training/puzzle_demonstrations.py)
+reads Lichess CSV rows and yields a `DemonstrationPuzzle` or `RejectedPuzzle` for
+selected `mateIn1`, `mateIn2` and `mateIn3` rows; other themes are skipped.
+Required columns are `PuzzleId`, `FEN`, `Moves` and `Themes`; `Rating` is optional.
+
+Callers own the text streams and their encoding; open CSV files with `newline=""`.
+Each item is validated completely before any demonstrations are returned. Rejected
+items carry provenance and a reason; ambiguous framing stops iteration, and I/O
+or decoding failures propagate. No replay insertion or training occurs.
+
+Records retain identity, original metadata and all legal actions without negative
+labels. Puzzle lines must end in actual checkmate by the solver; validation does
+not prove shortest forced mate. History before a puzzle FEN is unavailable.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for exact transition and recovery semantics.
 
 ## Experimental spatial diagnostic probe
 

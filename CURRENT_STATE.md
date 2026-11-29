@@ -1,26 +1,29 @@
 # CURRENT STATE
 
-## Active milestone - 25 November 2026
+## Active milestone - 29 November 2026
 
 The open-ended diagnostic cycle is closed as a development priority, not as a
 claim that its causal questions are solved. The active direction is
 **demonstration-assisted DQN**, retaining Spatial State-Action DQN, encoders and
-existing reward semantics. Human PGN ingestion is the immediate next task.
+existing reward semantics. The simplified DQfD-inspired demonstration loss is the
+immediate next increment, requiring a separate design review before implementation.
 
-Implemented: global legal-action ranking diagnostic and reusable
-`transition_reward()` in `src/chess_rl/training/episodes.py`, used by the existing
-same-player episode loop without changing reward behavior. The extraction was
-reported passing **74 episode tests and 551 full-suite tests**. Those tests have
-not been rerun for this documentation review.
+Implemented: global legal-action ranking diagnostic, reusable `transition_reward()`,
+human PGN ingestion and Lichess `mateIn1`/`mateIn2`/`mateIn3` puzzle ingestion.
+Both importers share demonstration transition construction, preserve all legal
+actions without negative labels, and keep provenance outside ordinary replay.
+Latest reported validation: **683 full-suite tests**, including **74 human PGN
+tests and 58 puzzle tests**. Tests have not been rerun for this documentation review.
 
-Not implemented: human PGN ingestion, puzzle ingestion, demonstration records or
-loss, dataset preparation, demonstration pretraining, or mixed demonstration/online
-training. Existing mate-CSV utilities are not these planned ingestion modules.
+Not implemented: demonstration loss, dataset preparation, demonstration pretraining,
+or mixed demonstration/online training. Existing experimental mate-CSV utilities
+remain separate from the new ingestion modules. No demonstration-assisted training
+has been performed; ingestion correctness does not establish improved play.
 
 1. Reward composition extraction - completed (`transition_reward()`).
-2. Human PGN ingestion - next, not implemented.
-3. Lichess puzzle ingestion - planned, not implemented.
-4. Simplified DQfD-inspired demonstration loss - planned, not implemented.
+2. Human PGN ingestion - completed.
+3. Lichess puzzle ingestion - completed.
+4. Simplified DQfD-inspired demonstration loss - next, not implemented.
 5. Training dataset preparation - planned.
 6. Pretraining and evaluation - planned.
 7. Continued reinforcement learning with demonstrations and agent-generated experiences - planned.
@@ -35,7 +38,7 @@ longer-term objective, not a measured rating or an established result.
 The sections below preserve earlier functionality and evidence. Historical
 next-step instructions are superseded by this active sequence. See
 [DECISIONS.md](DECISIONS.md) D-030 for rationale and
-[ARCHITECTURE.md](ARCHITECTURE.md) for the planned ingestion contract.
+[ARCHITECTURE.md](ARCHITECTURE.md) for the implemented ingestion contract and limits.
 
 ## Purpose
 
@@ -86,7 +89,8 @@ Expected immediate rewards were slightly negative on average in both evaluation 
 
 The reward-accumulation hypothesis is therefore weakened as the primary explanation for the observed failures.
 
-Both the controlled KQK experiment and global ranking diagnostic are complete. Human PGN ingestion is next.
+Both the controlled KQK experiment and global ranking diagnostic are complete.
+Human and tactical ingestion are also complete; demonstration loss is next.
 
 No reward, PER or architecture modification has been approved.
 
@@ -118,6 +122,7 @@ The repository currently includes:
 - greedy evaluation against RandomAgent;
 - checkpoint infrastructure;
 - self-play infrastructure for the original DQN path;
+- atomic streaming human PGN and Lichess tactical puzzle ingestion with separate provenance;
 - reproducible State-Action CPU/CUDA diagnostic probe.
 
 See `ARCHITECTURE.md` for implementation details.
@@ -343,7 +348,7 @@ The original non-spatial 100-episode baseline ended at score 0.1125, but the
 spatial run also enabled truncation bootstrapping, so it is **not** a strict
 one-variable architecture A/B comparison.
 
-## Current milestone — November 2026
+## Earlier diagnostic milestone — November 2026
 
 Completed:
 
@@ -375,11 +380,13 @@ Transfer within reserved KQK families was observed, but independence from origin
 
 Current validation:
 
-The control implementation previously passed 527 tests; global ranking subsequently passed 539. The latest reward extraction was reported passing 74 specific and 551 full-suite tests. No tests were rerun for this documentation-only update.
+The control implementation previously passed 527 tests; global ranking subsequently passed 539. Reward extraction was reported passing 74 specific and 551 full-suite tests. These historical counts precede the ingestion milestone's reported 683 tests. No tests were rerun for this documentation-only update.
 
 Immediate next task:
 
-Implement human PGN ingestion after approval, using the extracted reward function and the revised acceptance policy in ARCHITECTURE.md. The global ranking diagnostic has already been completed.
+Design the simplified DQfD-inspired demonstration loss using the completed ingestion
+records. Preserve alternative valid mating actions; the recorded solution is not
+assumed to be the only correct move. Loss details require review before implementation.
 
 Do not begin another training experiment or modify rewards, PER or architecture until a specific hypothesis and comparison have been selected.
 

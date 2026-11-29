@@ -616,8 +616,9 @@ decision only after specific diagnostic evidence supports a controlled change.
 
 Accepted direction - November 2026. Supersedes the diagnostic-first next-step
 requirements of D-024, D-028 and D-029; preserves their historical evidence and
-the existing architecture and reward semantics. Only reward extraction is
-implemented so far; ingestion and the demonstration loss remain planned.
+the existing architecture and reward semantics. As of 29 November 2026, reward
+extraction and both ingestion paths are implemented (D-031); demonstration loss
+is the next increment and remains unimplemented.
 
 ### Decision
 
@@ -625,14 +626,15 @@ Retain Spatial State-Action DQN and existing encoders. Develop a simplified
 DQfD-inspired approach: existing Bellman learning plus a future demonstration
 preference loss over legal actions. Do not claim a full DQfD implementation;
 loss details, weights and sampling policy await separate design and approval.
-Follow the seven-step sequence in ROADMAP.md, beginning with human PGN ingestion.
+Follow the seven-step sequence in ROADMAP.md; the human and puzzle ingestion
+steps are now complete.
 
 Use human Lichess games for broad play and Lichess mate-in-one/two/three puzzles
 for tactical demonstrations. Keep both distinguishable from ordinary online
 agent-generated experience. Tablebase demonstrations may be considered later.
 Accept completed human resignations, timeouts and agreed draws without assigning
 terminal rewards from headers; preserve complete two-ply transitions with board-
-based done flags. See ARCHITECTURE.md for the complete planned acceptance policy.
+based done flags. See ARCHITECTURE.md for the implemented acceptance policy.
 
 ### Motivation
 
@@ -659,3 +661,54 @@ are not guaranteed optimal, puzzle success does not imply game strength, and
 exact-game separation does not remove shared-opening or position overlap.
 No training, downloads or new loss implementation are authorized by this
 record alone. Existing diagnostics remain available as bounded supporting tools.
+
+## D-031 - Atomic demonstration ingestion with separate provenance
+
+### Status
+
+Accepted and implemented - November 2026. Human PGN and Lichess tactical ingestion
+complete the ingestion steps of D-030; no demonstration-assisted training has run.
+
+### Decision
+
+Wrap the existing replay Transition in a DemonstrationTransition with current legal
+action IDs, player color and starting ply. Share transition construction between
+human games and puzzles, reusing encoders, ChessEnv and transition_reward(). Keep
+game/puzzle metadata in distinct containers outside ordinary replay transitions.
+
+Validate a whole game or puzzle before returning demonstrations. Preserve recorded
+opponent replies and board-derived terminality, without artificial truncation or
+rewards inferred from PGN results. Human games contribute both players' complete
+intervals; puzzles exclude setup and contribute only the solver's intervals.
+Accept completed non-board-terminal human games and omit their incomplete final
+interval. Require selected puzzle lines to match mateIn1/2/3 length and end in
+actual solver checkmate. Rating is optional metadata; malformed nonempty values
+are rejected. Preserve all legal actions without negative labels.
+
+Use versioned mainline-content hashes for human identity and Lichess PuzzleId for
+puzzle identity, independently of file provenance and unrelated metadata. Stream
+one game/row at a time, report atomic rejections and resume only at safe boundaries.
+Propagate I/O failures and stop on ambiguous framing. Python-chess remains the
+primary chess/PGN parser; do not introduce a general ingestion framework.
+
+### Motivation
+
+These contracts reuse online reward semantics while retaining enough identity,
+legal-action context and provenance for future loss design and whole-item splitting.
+Separating reported results from actual board outcomes avoids false terminal targets.
+
+### Alternatives considered
+
+Extend replay/checkpoint formats; emit records before full validation; infer rewards
+from results or exhausted solutions; treat all unrecorded moves as incorrect; build
+a comprehensive PGN validator or mate solver. These add coupling, corrupt targets
+or exceed the ingestion scope.
+
+### Consequences
+
+Existing agents and storage formats remain unchanged. FEN lacks pre-start repetition
+history; mate-line validation does not prove shortest forced mate. Shared openings
+and transpositions still require attention during future dataset preparation.
+Multiple correct actions belong to the next demonstration-loss design. No dataset
+preparation, persistence, sampling or training is implemented by this decision, and
+the total maximum of three controlled training attempts in D-030 is unchanged.
