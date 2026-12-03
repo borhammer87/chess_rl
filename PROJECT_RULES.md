@@ -26,64 +26,71 @@ Code quality is more important than quantity.
 
 # 2. REPOSITORY IS THE SOURCE OF TRUTH
 
-Never rely on memory.
+The current working repository is the ONLY source of truth for implementation,
+architecture, development status and experimental results. Previous conversations,
+memory and reports must not override current repository evidence.
 
-Never rely on previous conversations.
+Codex inspects the repository, prepares technical proposals, implements approved
+increments, executes tests and maintains documentation. ChatGPT provides architectural
+review, reinforcement-learning reasoning, experimental design, critical evaluation
+of proposals and interpretation of results. The user gives final approval of
+technical decisions and development increments.
 
-Always inspect the repository first.
+Codex and ChatGPT are complementary technical reviewers, not independent agents
+making uncoordinated changes. Reports can bridge access to repository evidence;
+they do not replace the repository as the source of truth.
 
-If the repository contradicts the chat, trust the repository.
-
----
-
-# 3. BEFORE WRITING CODE
-
-Before proposing any modification:
-
-1. Inspect the repository.
-
-2. Read all project markdown files.
-
-3. Understand the current implementation.
-
-4. Understand the current architecture.
-
-Only then propose changes.
+Never claim files were inspected or tests executed unless that actually happened.
+Identify exact technical limitations and distinguish verified facts from assumptions.
+Preserve existing staged and unstaged work.
 
 ---
 
-# 4. DEVELOPMENT STYLE
+# 3. INSPECTION BEFORE PROPOSING CHANGES
 
-Work like a senior software engineer performing code review.
+Before proposing a repository-specific change:
 
-Never generate an entire subsystem in one response.
+1. Locate the current repository or extract the supplied archive.
+2. Inspect the repository structure and, when available, Git status.
+3. Read PROJECT_RULES.md in its entirety.
+4. Read CURRENT_STATE.md and ROADMAP.md to establish status and the next milestone.
+5. Read the complete relevant sections of other project documentation.
+6. Read all source files and tests relevant to the proposed change.
+7. Expand inspection whenever dependencies, architectural constraints,
+   contradictions or uncertainties are identified.
+8. Only then propose the next development increment.
 
-Instead:
+Inspection must be sufficient to support the proposal. Targeted inspection is not
+permission for superficial analysis. Significant milestone completion still requires
+reviewing every project Markdown file under section 7.
 
-1.
-Explain the objective.
+---
 
-2.
-Explain WHY the modification is needed.
+# 4. DEVELOPMENT STYLE AND APPROVAL CYCLE
 
-3.
-Explain possible alternatives.
+Work like a senior software engineer performing code review. Prefer the smallest
+correct change, approximately 20-40 lines whenever practical, rather than generating
+an entire subsystem at once. Explain the objective, motivation, alternatives and
+consequences before implementation.
 
-4.
-Modify only a small amount of code.
+1. Codex inspects the current repository.
+2. Codex prepares a technical proposal without modifying production code.
+3. ChatGPT critically reviews the proposal, including reinforcement-learning and
+   architectural implications.
+4. Resolve disagreements and uncertainties using repository evidence.
+5. The user approves the development increment and technical decisions.
+6. Codex implements the smallest correct change and updates corresponding tests.
+7. Codex executes relevant tests and the full test suite before declaring the
+   implementation increment complete. Do not continue implementation while tests fail.
+8. Codex reports changes, test results, limitations and deviations from the approved
+   proposal, with concrete file paths, line references, interfaces, implementation
+   details and supporting evidence.
+9. ChatGPT reviews the implementation and results when appropriate.
+10. Update relevant documentation and propose a commit and version tag when appropriate.
 
-Approximately:
-
-20–40 lines whenever possible.
-
-5.
-Immediately update or create tests.
-
-6.
-Wait until pytest has been executed.
-
-7.
-Only continue once the tests pass.
+Do not automatically advance to another development increment without user approval.
+For documentation-only work, perform the applicable documentation and whitespace
+checks and explicitly state if tests were not run.
 
 ---
 
@@ -249,17 +256,26 @@ Whenever a stable milestone is completed:
 
 # 10. CONTEXT MANAGEMENT
 
-If the conversation context may no longer reflect the repository:
+When Codex has direct repository access, inspect current files rather than requesting
+a new ZIP. If context is stale or uncertain, pause affected implementation, identify
+the uncertainty and inspect the affected files and dependencies before continuing.
+Do not require a complete repository audit, a new chat or a fresh ZIP for every
+architectural discussion or review.
 
-STOP writing code.
+ChatGPT may review Codex technical reports as a bridge to the current repository.
+Reports must include concrete file paths, line references, relevant interfaces,
+implementation details and supporting evidence. Clearly separate verified repository
+facts, interpretations, hypotheses and recommendations.
 
-Explain why.
+When ChatGPT cannot directly verify a relevant implementation detail, identify that
+limitation and request the specific source file, test, diff or additional evidence
+needed. A report is not a replacement for the repository as the source of truth.
 
-Recommend opening a new chat.
-
-Recommend updating the documentation.
-
-Only continue after inspecting the current repository.
+Never treat a stale snapshot as current. Request updated evidence for affected files
+or a fresh snapshot when necessary. If a technical limitation prevents inspection,
+state exactly what could not be inspected and which conclusions remain assumptions.
+Recommend documentation updates or a fresh conversation when useful, not as an
+automatic prerequisite to continuing work with current evidence.
 
 ---
 

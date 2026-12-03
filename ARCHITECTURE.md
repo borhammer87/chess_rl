@@ -348,11 +348,89 @@ reconstructed. A valid FEN is not a proof of historical reachability. Recorded
 mate length and final checkmate are checked; there is no search to prove shortest
 or forced mate, enumerate every correct action, or establish human move optimality.
 
-The next increment is a separately reviewed simplified DQfD-inspired loss combining
-existing TD learning with demonstration preferences. Multiple correct mating actions
-must be handled there without penalizing valid alternatives. Dataset preparation,
+Milestone 4.1 implements the mathematical demonstration preference loss below;
+milestone 4.2 implements separate accepted-action preparation. Milestone 4.3,
+combination with existing TD learning, remains pending.
+Protection from ranking pressure applies only to the accepted set; undiscovered
+valid alternatives may receive ranking pressure intentionally. Dataset preparation,
 splitting/deduplication, persistence, sampling, pretraining and mixed replay are not
 implemented. Stable identities enable future whole-game/puzzle splits; they do not
 prevent shared openings, transpositions or duplicate positions crossing splits.
 Tablebase demonstrations remain a possible later source. Agents, networks, encoders,
 environment, replay storage and checkpoint formats are unchanged by ingestion.
+
+## Standalone demonstration preference loss (milestone 4.1)
+
+[demonstration_loss.py](src/chess_rl/training/demonstration_loss.py) exposes
+`demonstration_preference_loss(q_values, accepted_mask, margin)`. It accepts a
+nonempty dense one-dimensional finite floating tensor of legal-action Q-values,
+an aligned boolean mask on the same device with at least one accepted action,
+and a positive finite real scalar margin (not a tensor or boolean). Margin must
+also remain positive and finite when represented in the Q dtype.
+
+The generalized multi-positive objective is
+`max(Q + margin * non_accepted_mask) - max(Q_accepted)`.
+The implementation uses the equivalent `relu(max(Q_non_accepted) -
+max(Q_accepted) + margin)` and returns a connected zero if every action is accepted.
+The scalar preserves Q dtype, device and autograd. Satisfied constraints, including
+the exact margin boundary, have zero gradients. Under violation, maxima within
+each set share gradients equally when tied. Only the best accepted value competes;
+accepted actions are not required to have equal Q-values. The function neither
+moves input tensors nor detaches gradients, and explicitly rejects malformed input.
+Arithmetic retains the input precision and its ordinary floating-point limits.
+
+Accepted-action policy (D-032; preparation implemented in milestone 4.2):
+
+- Human demonstrations accept only the recorded move.
+- Tactical demonstrations accept the recorded move and every legal immediate
+  checkmate, identified by direct legal-move enumeration and python-chess checks.
+- No minimax, alpha-beta pruning, recursive forced-mate verification, Stockfish,
+  engine evaluation or multi-ply chess search will be introduced. No future
+  opponent responses are explored to identify accepted actions.
+- Other legal actions are non-accepted, not objectively incorrect. Alternative
+  multi-ply mating sequences are neither discovered nor verified and may receive
+  ranking pressure. This incomplete supervision is an intentional limitation.
+
+Chess-specific accepted-action identification remains separate from this purely
+mathematical function. No puzzle adapter, new transition, TD integration, optimizer
+update or demonstration-assisted training is supplied by milestone 4.1.
+
+## Accepted-action preparation (milestone 4.2)
+
+[demonstration_actions.py](src/chess_rl/training/demonstration_actions.py) exposes
+`prepare_accepted_actions(demonstration: DemonstrationGame | DemonstrationPuzzle)
+-> tuple[tuple[int, ...], ...]`. Result i belongs to `demonstration.demonstrations[i]`;
+accepted IDs follow the original legal-action order. Future sampling must preserve
+this positional association and retain the original container's identity/provenance.
+Preparation is independent of network parameters and intended before repeated
+optimization updates. No masks, batching, sampling, caching or persistence are added.
+
+Human records accept only their recorded action, including when another move mates.
+Tactical records accept the recorded action plus every legal immediate checkmate,
+even when another move mates sooner. Non-accepted actions have unknown quality;
+undiscovered multi-ply solutions may receive ranking pressure intentionally.
+
+Tactical positions are reconstructed from preserved FEN/Moves through ChessEnv.step,
+retaining available history. At solver plies, bounded validation checks record count,
+ply, player, action, complete legal-action set and encoded current state. Duplicate
+IDs are rejected; reordered legal tuples are accepted and their order preserved.
+Candidate moves are pushed, checked for immediate checkmate and popped in a finally
+block. No alternative opponent responses or multi-ply solutions are explored.
+Final recorded solver checkmate and stored board outcome must agree before return.
+
+Stored and reconstructed state tensors must be on the same device, with no implicit
+transfers. Ordinary ingestion outputs are CPU tensors under normal PyTorch default-
+device configuration; this is not a CPU-only restriction. No dtype validation is added.
+
+Results return atomically, with contextual ValueError for inconsistent inputs and
+TypeError for unsupported container types. Original records, metadata and tensors
+are not mutated. Human validation checks legal-ID structure and recorded membership;
+it does not reconstruct human games. Tactical validation protects label alignment,
+not full object integrity: rewards, next states and historical provenance are not
+revalidated. Input objects must remain stable during preparation and their association
+must remain valid afterward. ChessEnv's incidental reward/snapshot calculation is
+retained for consistent termination semantics; transition rewards are not recomposed.
+
+Pre-FEN history remains unavailable. There is no shortest/forced-mate proof, engine
+or search. Ingestion records, encoders, agents, networks, replay and checkpoint formats
+are unchanged. No TD integration or demonstration-assisted training has occurred.

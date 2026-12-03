@@ -1,21 +1,34 @@
 # CURRENT STATE
 
-## Active milestone - 29 November 2026
+## Active milestone - 3 December 2026
 
 The open-ended diagnostic cycle is closed as a development priority, not as a
 claim that its causal questions are solved. The active direction is
 **demonstration-assisted DQN**, retaining Spatial State-Action DQN, encoders and
-existing reward semantics. The simplified DQfD-inspired demonstration loss is the
-immediate next increment, requiring a separate design review before implementation.
+existing reward semantics. Milestone 4.1, the standalone mathematical demonstration
+preference loss, and milestone 4.2, accepted-action preparation, are complete.
+Milestone 4.3, integration with existing TD learning, is next and remains pending.
 
 Implemented: global legal-action ranking diagnostic, reusable `transition_reward()`,
 human PGN ingestion and Lichess `mateIn1`/`mateIn2`/`mateIn3` puzzle ingestion.
 Both importers share demonstration transition construction, preserve all legal
 actions without negative labels, and keep provenance outside ordinary replay.
-Latest reported validation: **683 full-suite tests**, including **74 human PGN
-tests and 58 puzzle tests**. Tests have not been rerun for this documentation review.
+Milestone 4.1 adds the standalone multi-positive margin loss with explicit input
+validation and zero gradients for satisfied constraints, including the boundary.
+Validation on 30 November: **63 focused loss tests passed** and **746 full-suite
+tests passed**, including CPU/CUDA loss coverage. Staged, unstaged and new-file
+whitespace checks passed.
+The ingestion baseline was 683 tests, including 74 human PGN and 58 puzzle tests.
 
-Not implemented: demonstration loss, dataset preparation, demonstration pretraining,
+Milestone 4.2 validation on 3 December: **70 focused accepted-action tests**,
+**311 combined related regression tests**, and **816 full-suite tests passed**.
+Staged, unstaged and untracked-file whitespace checks passed.
+`prepare_accepted_actions()` returns accepted IDs aligned with original records
+and legal-action order. Prepare before repeated optimization; future sampling must
+preserve this association. See ARCHITECTURE.md for device and validation boundaries.
+
+Not implemented: demonstration/TD loss integration,
+dataset preparation, demonstration pretraining,
 or mixed demonstration/online training. Existing experimental mate-CSV utilities
 remain separate from the new ingestion modules. No demonstration-assisted training
 has been performed; ingestion correctness does not establish improved play.
@@ -23,7 +36,8 @@ has been performed; ingestion correctness does not establish improved play.
 1. Reward composition extraction - completed (`transition_reward()`).
 2. Human PGN ingestion - completed.
 3. Lichess puzzle ingestion - completed.
-4. Simplified DQfD-inspired demonstration loss - next, not implemented.
+4. Simplified DQfD-inspired demonstration learning - partially implemented:
+   4.1 mathematical loss and 4.2 accepted-action preparation complete; 4.3 TD integration pending.
 5. Training dataset preparation - planned.
 6. Pretraining and evaluation - planned.
 7. Continued reinforcement learning with demonstrations and agent-generated experiences - planned.
@@ -90,7 +104,8 @@ Expected immediate rewards were slightly negative on average in both evaluation 
 The reward-accumulation hypothesis is therefore weakened as the primary explanation for the observed failures.
 
 Both the controlled KQK experiment and global ranking diagnostic are complete.
-Human and tactical ingestion are also complete; demonstration loss is next.
+Human and tactical ingestion, standalone preference loss and accepted-action
+preparation are complete. TD integration is next; existing TD learning is unchanged.
 
 No reward, PER or architecture modification has been approved.
 
@@ -318,15 +333,17 @@ integration with full-game training.
 
 ## Development constraints
 
-Before any new repository-specific modification:
+Before proposing a repository-specific change, follow the targeted inspection and
+collaborative approval cycle in [PROJECT_RULES.md](PROJECT_RULES.md), sections 2-4
+and 10. Inspect current local files when available; read the rules in full, current
+state, roadmap, complete relevant documentation sections, and relevant source and
+tests. Expand inspection whenever uncertainty or dependencies require it.
 
-1. inspect the current repository ZIP;
-2. read all project Markdown files;
-3. inspect the relevant source and tests;
-4. follow `PROJECT_RULES.md`;
-5. prefer the smallest correct change;
-6. update tests together with production behavior when appropriate;
-7. do not infer repository state from previous conversations.
+Codex proposes and implements approved increments; ChatGPT critically reviews;
+the user gives final approval. Preserve existing work, report concrete evidence,
+run relevant tests and the full suite for implementation increments, and do not
+advance automatically. Every project Markdown file is still reviewed at significant
+milestone completion. Never infer current repository facts from stale context.
 
 Do not infer general playing strength from a single seed or replace the main
 self-play model without further controlled evaluation.
@@ -380,13 +397,16 @@ Transfer within reserved KQK families was observed, but independence from origin
 
 Current validation:
 
-The control implementation previously passed 527 tests; global ranking subsequently passed 539. Reward extraction was reported passing 74 specific and 551 full-suite tests. These historical counts precede the ingestion milestone's reported 683 tests. No tests were rerun for this documentation-only update.
+The control implementation previously passed 527 tests; global ranking subsequently passed 539. Reward extraction was reported passing 74 specific and 551 full-suite tests. These historical counts precede the ingestion milestone's reported 683 tests. These were prior execution reports; current milestone validation is recorded above.
 
 Immediate next task:
 
-Design the simplified DQfD-inspired demonstration loss using the completed ingestion
-records. Preserve alternative valid mating actions; the recorded solution is not
-assumed to be the only correct move. Loss details require review before implementation.
+Propose milestone 4.3 TD integration for separate review and approval, using the
+completed mathematical loss and accepted-action preparation. Human records accept
+the recorded move; tactical records accept it and all immediate checkmates. Undiscovered multi-ply
+solutions may receive ranking pressure; non-accepted moves have unknown quality.
+No chess search, engine evaluation or forced-mate verification is permitted.
+TD integration remains pending. See ARCHITECTURE.md and DECISIONS.md D-032.
 
 Do not begin another training experiment or modify rewards, PER or architecture until a specific hypothesis and comparison have been selected.
 

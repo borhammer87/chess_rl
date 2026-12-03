@@ -2,32 +2,73 @@
 
 We are continuing a Chess Reinforcement Learning project.
 
-The current supplied repository is the only source of truth. Use the local working
-repository when available; extract a supplied ZIP only for an archive-based session.
+The current working repository is the ONLY source of truth for implementation,
+architecture, development status and experimental results. Use the local repository
+when available; extract a supplied archive for an archive-based session. Reports
+and previous conversations must not override current repository evidence.
 
-Do not use previous conversations, memory or summaries to determine the current
-state of the project.
+## Collaborative roles
 
----
+- Codex: repository inspection, technical proposals, approved implementation,
+  testing and documentation maintenance.
+- ChatGPT: architectural review, reinforcement-learning reasoning, experimental
+  design, critical evaluation of proposals and interpretation of results.
+- User: final approval of technical decisions and development increments.
 
-## Mandatory first step
+Codex and ChatGPT are complementary technical reviewers, not independent agents
+making uncoordinated changes.
 
-Before proposing any repository-specific modification:
+## Mandatory targeted inspection
 
-1. Locate the current repository (or extract the supplied ZIP).
-2. Inspect the repository structure and Git status, preserving existing staged work.
-3. Read all project Markdown files.
-4. Read every source file relevant to the requested change.
-5. Read the related tests.
-6. Determine the current project status from the repository itself.
-7. Follow `PROJECT_RULES.md`.
-8. Only then propose the next development step.
+Before proposing a repository-specific change:
 
-If the repository cannot actually be inspected, state that limitation instead of
-making assumptions.
+1. Locate the current repository or extract the supplied archive.
+2. Inspect repository structure and, when available, Git status; preserve existing
+   staged and unstaged work.
+3. Read PROJECT_RULES.md in its entirety.
+4. Read CURRENT_STATE.md and ROADMAP.md to establish status and the next milestone.
+5. Read the complete relevant sections of other project documentation.
+6. Read all source files and tests relevant to the proposed change.
+7. Expand inspection when dependencies, architectural constraints, contradictions
+   or uncertainties are identified.
+8. Only then propose the next development increment.
 
-If an archive is the only available source and has become stale, request a fresh
-snapshot. When the local repository is available, inspect its current files directly.
+Inspection must support the proposal; targeted inspection must not become superficial
+analysis. Never claim inspection or test execution that did not actually occur.
+Identify exact technical limitations and distinguish verified facts from assumptions.
+Review every project Markdown file when completing a significant milestone.
+
+## Evidence and context management
+
+Codex with direct access inspects current local files instead of requesting a ZIP.
+ChatGPT may use Codex reports as a bridge to the repository. Reports must include
+concrete paths, line references, relevant interfaces, implementation details and
+supporting evidence; they do not replace the repository as the source of truth.
+
+When ChatGPT cannot directly verify a relevant detail, state that limitation and
+request the specific source, test, diff or additional evidence needed. Do not require
+a complete audit or fresh ZIP for every architectural discussion or review. Never
+use a stale snapshot as current: obtain updated evidence for affected files, or a
+fresh snapshot when necessary. Pause affected implementation until uncertainty is
+resolved with current evidence.
+
+## Development cycle
+
+1. Codex inspects the current repository.
+2. Codex prepares a technical proposal without modifying production code.
+3. ChatGPT critically reviews its reinforcement-learning and architectural implications.
+4. Resolve disagreements and uncertainties using repository evidence.
+5. The user approves the development increment and technical decisions.
+6. Codex implements the smallest correct change and updates corresponding tests.
+7. Codex runs relevant tests and the full suite before declaring the implementation
+   increment complete. Do not continue implementation while tests fail.
+8. Codex reports changes, results, limitations and deviations with supporting evidence.
+9. ChatGPT reviews implementation and results when appropriate.
+10. Update relevant documentation and propose a commit and version tag when appropriate.
+
+Do not advance automatically to another increment without user approval. For
+documentation-only work, run applicable documentation/whitespace checks and state
+whether tests were run. Do not commit or tag without authorization.
 
 ---
 
@@ -80,14 +121,15 @@ Always update tests together with behavioral code changes.
 
 Do not rewrite large sections without architectural justification.
 
-Give exact file and placement instructions so the user can implement the
-change locally.
+Give concrete file paths, line references, interfaces, implementation details and
+supporting evidence so ChatGPT and the user can review the work. Codex implements
+only the approved increment.
 
 Do not claim that a local modification has been made when only instructions
 have been provided.
 
-Reinspect changed local files before advancing to another repository-specific change;
-obtain a fresh archive when working only from a stale ZIP.
+Reinspect affected local files when context becomes stale; request updated evidence
+or a fresh snapshot only when needed. New increments require user approval.
 
 Challenge unsupported assumptions instead of automatically agreeing with them.
 

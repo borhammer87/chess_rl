@@ -9,7 +9,10 @@ complete them before ingestion.
 - [x] 1. Extract reusable reward composition; reported 74 specific / 551 full-suite tests.
 - [x] 2. Human Lichess PGN ingestion, including completed non-board-terminal games.
 - [x] 3. Lichess mate-in-one, mate-in-two and mate-in-three puzzle ingestion.
-- [ ] 4. Simplified DQfD-inspired demonstration loss on the existing spatial model (next increment).
+- [ ] 4. Simplified DQfD-inspired demonstration learning on the existing spatial model.
+- [x] 4.1. Standalone mathematical multi-positive preference loss (63 focused tests).
+- [x] 4.2. Separate accepted-action preparation: recorded human moves; recorded tactical moves plus immediate checkmates, without chess search.
+- [ ] 4.3. Integrate demonstration preferences with existing TD learning after review (next increment).
 - [ ] 5. Prepare datasets with provenance, source separation and reproducible splits.
 - [ ] 6. Pretraining and predefined playing-strength evaluation.
 - [ ] 7. Continued RL with separate demonstrations and agent-generated experience.
@@ -21,9 +24,12 @@ budget rather than adding runs automatically. Primary success: actual playing
 strength improvement. Approximately 1200 Elo is a longer-term goal, not achieved.
 Endgame tablebase demonstrations are a later possibility, outside the first
 implementation sequence. Both ingestion paths and shared transition construction
-are implemented; demonstration loss, dataset preparation, pretraining and mixed
-replay remain planned. Latest reported validation: 683 full-suite tests, including
-74 human PGN and 58 puzzle tests. These are regression results, not evidence of
+are implemented, as are milestone 4.1 standalone loss and 4.2 accepted-action
+preparation. TD integration, dataset preparation, pretraining and mixed replay remain pending.
+Milestone 4.2 validation on 3 December passed 70 focused, 311 combined related
+regression and 816 full-suite tests; all whitespace checks passed.
+Milestone 4.1 validation passed 746 full-suite tests, including 63 new loss tests.
+The ingestion baseline passed 683 tests, including 74 human PGN and 58 puzzle tests. These are regression results, not evidence of
 improved tactical performance or playing strength.
 
 This roadmap distinguishes implemented milestones from validation that is still outstanding.

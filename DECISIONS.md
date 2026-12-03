@@ -712,3 +712,53 @@ and transpositions still require attention during future dataset preparation.
 Multiple correct actions belong to the next demonstration-loss design. No dataset
 preparation, persistence, sampling or training is implemented by this decision, and
 the total maximum of three controlled training attempts in D-030 is unchanged.
+
+## D-032 - Separate mathematical preference loss from incomplete chess supervision
+
+### Status
+
+Accepted - 30 November 2026. Milestones 4.1 mathematical loss and 4.2 accepted-
+action preparation are implemented as of 3 December 2026. Milestone 4.3 TD
+integration remains pending. Refines D-030 and D-031.
+
+### Decision
+
+Use the generalized multi-positive large-margin objective over legal Q-values:
+`max(Q + margin * non_accepted_mask) - max(Q_accepted)`. Keep it as a standalone
+PyTorch function with a nonempty accepted subset and positive finite margin.
+Use an equivalent ReLU hinge to select zero gradients at zero loss, including the
+exact boundary. Tied maxima within each set share gradients equally. Preserve
+input dtype, device and autograd; validate inputs without implicit tensor moves.
+
+Keep chess-specific identification outside the loss. Human demonstrations accept
+the recorded move. Tactical demonstrations accept the recorded solution move
+and all legal immediate checkmates. Direct legal-move enumeration and python-chess
+terminal checks are permitted; exploring future opponent responses is not.
+No minimax, alpha-beta pruning, recursive forced-mate verification, Stockfish,
+engine evaluations or multi-ply chess search will be introduced.
+
+### Motivation
+
+The scalar loss can be tested independently of chess, ingestion and optimization.
+Multiple accepted actions avoid imposing a margin between known accepted choices.
+The boundary convention prevents unintended ranking gradients on satisfied examples.
+
+### Alternatives considered
+
+Single-positive supervision for every source; ranking every accepted move above
+all other moves; discovering alternative forced mates with search; or coupling
+accepted-action preparation to loss evaluation. These exceed the chosen policy or
+unnecessarily couple distinct responsibilities.
+
+### Consequences
+
+Supervision is intentionally incomplete. Undiscovered alternative multi-ply mating
+sequences may receive ranking pressure. Non-accepted legal actions are not labelled
+objectively incorrect; their quality may be unknown. Only the best accepted value
+must meet the margin, so the loss does not equalize or raise all accepted values.
+This narrows earlier broad wording about protecting every valid alternative.
+
+No accepted-action adapter, TD integration, reward change or training is implemented
+in milestone 4.1. Ingestion records, agents, networks, replay and checkpoint formats
+remain unchanged. The maximum budget remains three controlled training attempts;
+none has run. No improvement in playing strength or tactical performance is claimed.

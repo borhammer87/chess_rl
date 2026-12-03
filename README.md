@@ -40,7 +40,7 @@ The repository currently keeps two model approaches in parallel: the original fi
 
 ## Installation
 
-The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.3`.
+The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.4`.
 
 The repository metadata currently does not declare runtime dependencies. A working development environment therefore needs the project installed/importable plus the libraries used by the source and tests, notably PyTorch, `python-chess`, NumPy and pytest.
 
@@ -84,9 +84,13 @@ The balanced evaluation score is `(wins + 0.5 * draws) / episodes`; truncated ga
 
 Move from open-ended mate diagnostics to demonstration-assisted DQN with the
 existing Spatial State-Action architecture. The reusable reward composition is
-implemented, along with human PGN and Lichess tactical puzzle ingestion. The next
-increment is the simplified DQfD-inspired demonstration loss, which is **not
-implemented**. No demonstration training command exists.
+implemented, along with human PGN and Lichess tactical puzzle ingestion. Milestone
+4.1 adds a standalone mathematical multi-positive preference loss in
+[demonstration_loss.py](src/chess_rl/training/demonstration_loss.py). Milestone 4.2
+adds [prepare_accepted_actions()](src/chess_rl/training/demonstration_actions.py).
+Milestone 4.3 TD integration is next and remains **not implemented**. No demonstration
+training command exists. The approved policy and intentional incomplete supervision
+are described in [ARCHITECTURE.md](ARCHITECTURE.md); no chess search is planned.
 
 Supported sources are standard human PGNs (including completed resignations without
 invented terminal rewards) and Lichess mate-in-one/two/three puzzle CSVs. Preserve
@@ -125,6 +129,17 @@ Records retain identity, original metadata and all legal actions without negativ
 labels. Puzzle lines must end in actual checkmate by the solver; validation does
 not prove shortest forced mate. History before a puzzle FEN is unavailable.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for exact transition and recovery semantics.
+
+## Demonstration accepted actions
+
+`prepare_accepted_actions(game_or_puzzle)` returns one tuple of accepted action IDs
+per original demonstration, preserving record and legal-action order. Human records
+accept only the recorded move; tactical records also accept every immediate checkmate.
+Prepare before repeated optimization updates and preserve the positional association
+when sampling later. It does not construct masks, sample data or train a model.
+Stored and reconstructed tactical state tensors must share a device; no implicit
+transfers occur. Ordinary ingestion produces CPU tensors under normal PyTorch
+default-device configuration. See ARCHITECTURE.md for validation and limitations.
 
 ## Experimental spatial diagnostic probe
 
