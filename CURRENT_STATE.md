@@ -1,13 +1,21 @@
 # CURRENT STATE
 
-## Active milestone - 3 December 2026
+## Active milestone - 6 December 2026
 
 The open-ended diagnostic cycle is closed as a development priority, not as a
 claim that its causal questions are solved. The active direction is
 **demonstration-assisted DQN**, retaining Spatial State-Action DQN, encoders and
 existing reward semantics. Milestone 4.1, the standalone mathematical demonstration
 preference loss, and milestone 4.2, accepted-action preparation, are complete.
-Milestone 4.3, integration with existing TD learning, is next and remains pending.
+Milestone 4.3, integration with existing TD learning, is complete and independently
+approved. Version 0.9.5 is prepared locally; commit and tag await approval.
+
+The immediate priority is **consistently defeating RandomAgent**. Playing strength,
+not infrastructure completeness or test count, is the primary progress measure.
+The next proposal is a small local-PGN/CSV runner that prepares a bounded dataset,
+trains the existing spatial agent, saves it and reuses RandomAgent evaluation.
+No additional robustness work, architecture optimization or mixed replay is needed
+before this first controlled training path. The runner is not implemented yet.
 
 Implemented: global legal-action ranking diagnostic, reusable `transition_reward()`,
 human PGN ingestion and Lichess `mateIn1`/`mateIn2`/`mateIn3` puzzle ingestion.
@@ -27,7 +35,20 @@ Staged, unstaged and untracked-file whitespace checks passed.
 and legal-action order. Prepare before repeated optimization; future sampling must
 preserve this association. See ARCHITECTURE.md for device and validation boundaries.
 
-Not implemented: demonstration/TD loss integration,
+Milestone 4.3 final verification: **106 focused**, **542 related regression** and
+**903 full-suite tests passed**, including conditional CUDA cases. Staged, unstaged
+and untracked-file whitespace checks passed. These are implementation checks, not
+playing-strength measurements; they were not rerun for this documentation closure.
+`train_demonstration_step()` combines recorded-action TD and preference loss in one
+update, preserving existing Bellman/reward semantics. Device, observation, scalar
+and pre-/post-backward rejection contracts are documented in ARCHITECTURE.md.
+Finite gradients do not guarantee safe extreme Adam updates. Spatial encoding is
+repeated per legal action and validation causes synchronization; no optimization
+or benchmark is added. Offline bootstrap overestimation, opponent-reply mismatch,
+margin/return conflict, missing TD targets for alternative accepted mates, incomplete
+supervision and observation aliasing remain experimental risks.
+
+Not implemented: a demonstration training runner,
 dataset preparation, demonstration pretraining,
 or mixed demonstration/online training. Existing experimental mate-CSV utilities
 remain separate from the new ingestion modules. No demonstration-assisted training
@@ -36,8 +57,8 @@ has been performed; ingestion correctness does not establish improved play.
 1. Reward composition extraction - completed (`transition_reward()`).
 2. Human PGN ingestion - completed.
 3. Lichess puzzle ingestion - completed.
-4. Simplified DQfD-inspired demonstration learning - partially implemented:
-   4.1 mathematical loss and 4.2 accepted-action preparation complete; 4.3 TD integration pending.
+4. Simplified DQfD-inspired demonstration learning - update-level implementation complete:
+   4.1 mathematical loss, 4.2 accepted-action preparation and 4.3 TD integration.
 5. Training dataset preparation - planned.
 6. Pretraining and evaluation - planned.
 7. Continued reinforcement learning with demonstrations and agent-generated experiences - planned.
@@ -45,8 +66,10 @@ has been performed; ingestion correctness does not establish improved play.
 The new milestone has a maximum of **three controlled training attempts**;
 none has been run. Define budgets, evaluation protocol and success criteria
 before each attempt. No automatic fourth attempt or unlimited diagnostic loop.
-Actual full-game playing-strength improvement is the primary criterion; puzzle
-accuracy and loss are supporting measures. Approximately **1200 Elo** is a
+Define a win-rate criterion over balanced, independently seeded RandomAgent games;
+draw-heavy score improvements alone do not establish consistent victories. Actual
+full-game playing-strength improvement is the primary criterion; puzzle accuracy
+and loss are supporting measures. Approximately **1200 Elo** is a
 longer-term objective, not a measured rating or an established result.
 
 The sections below preserve earlier functionality and evidence. Historical
@@ -105,7 +128,8 @@ The reward-accumulation hypothesis is therefore weakened as the primary explanat
 
 Both the controlled KQK experiment and global ranking diagnostic are complete.
 Human and tactical ingestion, standalone preference loss and accepted-action
-preparation are complete. TD integration is next; existing TD learning is unchanged.
+preparation and combined TD/preference updates are complete. Ordinary TD learning
+is unchanged; practical demonstration training and evaluation orchestration is next.
 
 No reward, PER or architecture modification has been approved.
 
@@ -401,12 +425,13 @@ The control implementation previously passed 527 tests; global ranking subsequen
 
 Immediate next task:
 
-Propose milestone 4.3 TD integration for separate review and approval, using the
-completed mathematical loss and accepted-action preparation. Human records accept
+Propose the smallest local-data training/evaluation runner for separate review and
+approval, reusing completed ingestion, accepted-action preparation and combined
+updates. Human records accept
 the recorded move; tactical records accept it and all immediate checkmates. Undiscovered multi-ply
 solutions may receive ranking pressure; non-accepted moves have unknown quality.
 No chess search, engine evaluation or forced-mate verification is permitted.
-TD integration remains pending. See ARCHITECTURE.md and DECISIONS.md D-032.
+TD integration is complete. See ARCHITECTURE.md and DECISIONS.md D-032/D-033.
 
 Do not begin another training experiment or modify rewards, PER or architecture until a specific hypothesis and comparison have been selected.
 

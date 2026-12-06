@@ -98,3 +98,13 @@ class EvaluationSummary:
     truncated_average_total_material: float | None = None
     truncated_average_material_balance: float | None = None
     truncated_average_absolute_material_balance: float | None = None
+
+
+@dataclass(frozen=True)
+class DemonstrationUpdateResult:
+    """Detached pre-update losses and absolute recorded-action TD errors."""
+
+    total_loss: float
+    td_loss: float
+    preference_loss: float
+    td_errors: tuple[float, ...]

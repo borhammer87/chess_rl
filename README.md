@@ -40,7 +40,7 @@ The repository currently keeps two model approaches in parallel: the original fi
 
 ## Installation
 
-The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.4`.
+The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.5`.
 
 The repository metadata currently does not declare runtime dependencies. A working development environment therefore needs the project installed/importable plus the libraries used by the source and tests, notably PyTorch, `python-chess`, NumPy and pytest.
 
@@ -82,14 +82,18 @@ The balanced evaluation score is `(wins + 0.5 * draws) / episodes`; truncated ga
 
 ## Current objective
 
-Move from open-ended mate diagnostics to demonstration-assisted DQN with the
-existing Spatial State-Action architecture. The reusable reward composition is
+The immediate priority is an agent that consistently defeats RandomAgent, using
+demonstration-assisted DQN with the existing Spatial State-Action architecture.
+Playing strength takes priority over infrastructure completeness and test count.
+The reusable reward composition is
 implemented, along with human PGN and Lichess tactical puzzle ingestion. Milestone
 4.1 adds a standalone mathematical multi-positive preference loss in
 [demonstration_loss.py](src/chess_rl/training/demonstration_loss.py). Milestone 4.2
 adds [prepare_accepted_actions()](src/chess_rl/training/demonstration_actions.py).
-Milestone 4.3 TD integration is next and remains **not implemented**. No demonstration
-training command exists. The approved policy and intentional incomplete supervision
+Milestone 4.3 combined TD/preference updates are complete and independently approved;
+the final implementation passed **903 tests**. No demonstration training command
+exists yet. The next proposed increment is a small local-data training/evaluation
+runner, not a generalized dataset framework. The approved policy and intentional incomplete supervision
 are described in [ARCHITECTURE.md](ARCHITECTURE.md); no chess search is planned.
 
 Supported sources are standard human PGNs (including completed resignations without
@@ -140,6 +144,22 @@ when sampling later. It does not construct masks, sample data or train a model.
 Stored and reconstructed tactical state tensors must share a device; no implicit
 transfers occur. Ordinary ingestion produces CPU tensors under normal PyTorch
 default-device configuration. See ARCHITECTURE.md for validation and limitations.
+
+## Demonstration updates (milestone 4.3)
+
+`StateActionDQNAgent.train_demonstration_step(batch, *, margin, preference_weight)`
+accepts `(DemonstrationTransition, accepted_action_ids)` pairs. It combines mean
+recorded-action squared TD error with the weighted mean per-record preference loss
+in one backward pass and optimizer step. Explicit margin/weight arguments are
+required; zero weight is a TD-only control. Returned metrics contain total, TD and
+unweighted preference losses and absolute recorded-action TD errors in batch order.
+
+Observations must be finite dense float32 `(18, 8, 8)` CPU/CUDA tensors without
+gradients. Nonterminal next states must share a device before stacking. The caller
+owns data selection, provenance, target synchronization and checkpoint scheduling.
+See [ARCHITECTURE.md](ARCHITECTURE.md#combined-demonstration-and-td-update-milestone-43)
+for validation, numerical limits and deferred experimental risks. This API has not
+yet been used for an experimental demonstration-assisted training run.
 
 ## Experimental spatial diagnostic probe
 

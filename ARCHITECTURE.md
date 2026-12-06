@@ -350,7 +350,7 @@ or forced mate, enumerate every correct action, or establish human move optimali
 
 Milestone 4.1 implements the mathematical demonstration preference loss below;
 milestone 4.2 implements separate accepted-action preparation. Milestone 4.3,
-combination with existing TD learning, remains pending.
+combination with existing TD learning, is implemented below.
 Protection from ranking pressure applies only to the accepted set; undiscovered
 valid alternatives may receive ranking pressure intentionally. Dataset preparation,
 splitting/deduplication, persistence, sampling, pretraining and mixed replay are not
@@ -433,4 +433,92 @@ retained for consistent termination semantics; transition rewards are not recomp
 
 Pre-FEN history remains unavailable. There is no shortest/forced-mate proof, engine
 or search. Ingestion records, encoders, agents, networks, replay and checkpoint formats
-are unchanged. No TD integration or demonstration-assisted training has occurred.
+are unchanged by preparation. TD integration is implemented in milestone 4.3 below;
+no experimental demonstration-assisted training has occurred.
+
+## Combined demonstration and TD update (milestone 4.3)
+
+[StateActionDQNAgent](src/chess_rl/agents/state_action_dqn_agent.py) exposes:
+
+```python
+train_demonstration_step(
+    batch: Sequence[tuple[DemonstrationTransition, tuple[int, ...]]],
+    *, margin: float, preference_weight: float,
+) -> DemonstrationUpdateResult
+```
+
+Each pair associates an original record with its prepared accepted IDs. Prepare
+acceptance once before repeated updates. The caller retains parent identity and
+provenance and preserves association through sampling. This method does not replay
+chess, verify the acceptance policy, recompute rewards or generate transitions.
+
+Both human and tactical recorded actions contribute to
+`mean(squared TD error) + preference_weight * mean(per-record preference loss)`.
+Each record has equal weight regardless of its legal-action count. Public
+`evaluate_action_ids()` (including the spatial override) scores actions in stored
+order with gradients. An aligned boolean mask selects accepted actions; the recorded
+Q-value is indexed from that same vector. Alternative accepted actions receive no
+fabricated TD supervision. D-032's incomplete acceptance policy remains unchanged.
+
+The private `_td_loss()` is shared with ordinary `train_step()`. It retains
+`reward + gamma * max_legal Q_target(next_state)` with zero terminal bootstrap,
+target inference under no-grad, and existing optional importance weighting before
+mean reduction. No Bellman, reward, draw, PER or priority semantics change.
+There is exactly one combined backward pass and optimizer step on success.
+`DemonstrationUpdateResult` in [results.py](src/chess_rl/training/results.py) returns
+detached pre-update total, TD and unweighted preference losses and absolute
+recorded-action TD errors in batch order. Epsilon, target synchronization, replay
+insertion/priorities, sampling and checkpoint scheduling remain caller-owned.
+
+### Input and numerical contracts
+
+- Nonempty sequence of `(DemonstrationTransition, tuple of accepted IDs)` pairs;
+  unique, in-range current/next legal IDs and accepted IDs; accepted IDs are a
+  subset of stored legal IDs and include the recorded action. Terminal next-action
+  lists are empty; nonterminal ones are nonempty. Rewards are finite real values.
+- Dense finite float32 observations have shape `(BOARD_CHANNELS, 8, 8)`, reside on
+  CPU or CUDA, and have `requires_grad=False`. They are rejected, not detached,
+  if trainable. All nonterminal next states must share one device before stacking;
+  current states transfer individually and the next-state batch transfers explicitly
+  to the agent device. Terminal next-state devices do not participate in stacking.
+  Device mismatch and observation validation occur before policy scoring.
+- Margin and preference weight are explicit real scalars, excluding bool/tensors.
+  Margin is positive and finite, including in the Q dtype. Weight is nonnegative
+  and finite; exact zero supports TD-only control. Positive weights that become
+  zero or nonfinite in the effective loss dtype are rejected. Extreme hyperparameter
+  conversion overflow is reported as ValueError; no experimental upper bound is set.
+- Pre-backward rejection preserves parameters, optimizer state and existing
+  gradients. A nonfinite total loss is rejected before clearing gradients.
+  After backward, parameter-gradient finiteness is reduced on device before a host
+  decision. Nonfinite gradients are cleared and optimizer.step is skipped; model
+  parameters and optimizer state are preserved, but previous gradients are not
+  restored. No clipping, snapshots, rollback or transaction is implemented.
+
+Finite loss does not guarantee finite gradients, and finite gradients do not
+guarantee finite Adam moments or safe extreme updates. Ordinary TD numerical behavior
+is unchanged. Validation protects structural/numerical association, not chess truth
+or complete provenance; inputs must remain stable during the call.
+
+### Verification and remaining limitations
+
+Final approved implementation: 106 focused, 542 related regression and **903 total
+tests passed**, including conditional CUDA cases. Tests cover initialized Adam
+rejection, finite-forward/nonfinite-backward behavior, scalar representability,
+nonterminal human endings, active alternative accepted actions and real encoded
+boards for zero-weight parameter/optimizer equivalence. The latter test locally
+disables cuDNN TF32 convolution to compare at the original tolerances; production
+precision settings are unchanged and bitwise equivalence is not promised.
+
+Spatial scoring repeats board encoding per legal action. Per-record validation
+and scalar reporting cause CUDA synchronization. Neither cost has been benchmarked
+for this demonstration workflow or optimized in this milestone.
+Opponent-reply distribution mismatch, offline bootstrap overestimation, competing
+preference/return scales, lack of TD targets for alternative accepted mates, incomplete
+supervision, and observation aliasing remain experimental risks. These are deferred,
+not prerequisites for further safeguards or architecture work.
+
+The immediate priority is consistently defeating RandomAgent through bounded
+training and full-game evaluation. No demonstration runner, dataset preparation,
+mixed replay or experimental demonstration training has been implemented by 4.3.
+The next proposal reuses this API and existing evaluation/checkpoint helpers in a
+small script; the maximum three controlled training attempts is unchanged.

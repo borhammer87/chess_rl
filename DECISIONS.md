@@ -620,6 +620,10 @@ the existing architecture and reward semantics. As of 29 November 2026, reward
 extraction and both ingestion paths are implemented (D-031); demonstration loss
 is the next increment and remains unimplemented.
 
+Update - 6 December 2026: milestones 4.1-4.3 are complete (D-032/D-033).
+The immediate success target is consistently defeating RandomAgent; infrastructure
+completeness is not a prerequisite to the first bounded demonstration run.
+
 ### Decision
 
 Retain Spatial State-Action DQN and existing encoders. Develop a simplified
@@ -719,7 +723,7 @@ the total maximum of three controlled training attempts in D-030 is unchanged.
 
 Accepted - 30 November 2026. Milestones 4.1 mathematical loss and 4.2 accepted-
 action preparation are implemented as of 3 December 2026. Milestone 4.3 TD
-integration remains pending. Refines D-030 and D-031.
+integration is complete as of 6 December 2026 (D-033). Refines D-030 and D-031.
 
 ### Decision
 
@@ -762,3 +766,53 @@ No accepted-action adapter, TD integration, reward change or training is impleme
 in milestone 4.1. Ingestion records, agents, networks, replay and checkpoint formats
 remain unchanged. The maximum budget remains three controlled training attempts;
 none has run. No improvement in playing strength or tactical performance is claimed.
+
+## D-033 - Combine recorded demonstration TD and preference loss at update level
+
+### Status
+
+Accepted, implemented and independently approved - 6 December 2026, milestone 4.3.
+Final verification: 903 tests passed. No experimental training has run.
+
+### Decision
+
+Recorded human and tactical transitions contribute both existing one-step TD and
+the D-032 preference loss: mean squared recorded-action TD error plus explicit
+preference_weight times mean per-record preference loss. Use one combined backward
+and optimizer step. Share Bellman calculation with ordinary TD; score stored legal
+actions through public spatial-aware interfaces and take the recorded Q from the
+same vector. Never fabricate TD targets for unrecorded accepted actions.
+
+The update accepts original-record/accepted-ID pairs and returns detached losses
+and absolute TD errors. Sampling, identity, provenance, target synchronization,
+epsilon and checkpoint scheduling remain caller-owned. Zero preference weight is
+a TD-only control. Preserve rewards, terminal semantics, PER and storage formats.
+ARCHITECTURE.md records the final observation/device/scalar validation and limited
+pre-/post-backward rejection guarantees. No clipping or optimizer rollback is added.
+
+### Motivation
+
+Preference learning supplies a direct move-ranking signal, while recorded-action
+TD retains the existing return-learning objective. Reusing the Bellman calculation
+avoids divergent online and demonstration targets. This establishes a usable update
+boundary without imposing a dataset framework or experimental schedule.
+
+### Alternatives considered
+
+Preference-only demonstrations, separate backward/optimizer steps, synthetic TD
+targets for accepted alternatives, and immediate mixed replay. The accepted scope
+uses both objectives on recorded transitions and defers orchestration choices.
+
+### Consequences
+
+Preference and TD gradients can conflict; human replies differ from RandomAgent;
+offline bootstrapping can overestimate unsupported actions. Alternative accepted
+mates lack direct TD targets. Observation aliasing, incomplete supervision, repeated
+spatial encoding and validation synchronization remain limitations, not new work
+required before training. Finite gradients alone do not ensure safe Adam updates.
+
+The user prioritizes consistent victories against RandomAgent over infrastructure
+completion. A small practical data/training/evaluation script is the next proposal,
+not an approved experiment. Retain the three-attempt maximum across pretraining and
+continued RL, with predefined budgets and full-game criteria. No strength or Elo
+improvement is claimed from implementation or test results.

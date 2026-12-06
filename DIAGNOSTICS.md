@@ -779,11 +779,18 @@ Planned hypothesis: human games provide broad decision examples, and mate-in-one
 mate-in-two and mate-in-three puzzles supply targeted tactical examples. A
 simplified DQfD-inspired objective can combine existing TD learning with a
 legal-action demonstration preference term, retaining the spatial model.
-The precise loss and mixing settings require a later reviewed implementation.
+The combined TD/preference update is now implemented and approved (milestone 4.3,
+6 December 2026); data selection and experimental settings still require approval.
+No demonstration-assisted experiment has tested this hypothesis yet. Offline
+bootstrap overestimation, recorded-opponent mismatch, preference/return conflict,
+missing TD targets for accepted alternatives and observation aliasing remain risks.
 
-Success must be assessed through predefined full-game evaluation against fixed,
-meaningful opponents, with baseline comparison and held-out data. RandomAgent
-scores, lower losses or puzzle accuracy alone do not establish chess strength.
+The immediate practical success target is consistently defeating RandomAgent in
+predefined balanced full-game evaluation, with baseline comparison and held-out
+random-opponent seeds. Report wins separately from draw-weighted score and truncation;
+draw-heavy scores do not establish consistent victories. Lower losses and puzzle
+accuracy are supporting evidence. Beating RandomAgent would establish this bounded
+objective, not strength against competent players or an Elo rating.
 Approximately 1200 Elo is a longer-term aspiration, not an inferred rating.
 At most three controlled training attempts are allowed before review of the
 approach; no open-ended follow-up cycle is implied. No attempts have run yet.

@@ -6,26 +6,44 @@ This sequence supersedes diagnostic next-step priorities in the historical
 phases below; unchecked historical items are deferred, not an obligation to
 complete them before ingestion.
 
+Immediate priority (6 December 2026): consistently defeat RandomAgent. Prefer a
+small practical training/evaluation script over completing generalized infrastructure.
+Wins in balanced full games are the primary measure; tests and puzzle accuracy
+support correctness and diagnosis but do not establish playing strength.
+
 - [x] 1. Extract reusable reward composition; reported 74 specific / 551 full-suite tests.
 - [x] 2. Human Lichess PGN ingestion, including completed non-board-terminal games.
 - [x] 3. Lichess mate-in-one, mate-in-two and mate-in-three puzzle ingestion.
-- [ ] 4. Simplified DQfD-inspired demonstration learning on the existing spatial model.
+- [x] 4. Simplified DQfD-inspired demonstration learning on the existing spatial model (update-level API).
 - [x] 4.1. Standalone mathematical multi-positive preference loss (63 focused tests).
 - [x] 4.2. Separate accepted-action preparation: recorded human moves; recorded tactical moves plus immediate checkmates, without chess search.
-- [ ] 4.3. Integrate demonstration preferences with existing TD learning after review (next increment).
+- [x] 4.3. Combine recorded demonstration TD and preference learning; independently approved, 903 tests passed.
 - [ ] 5. Prepare datasets with provenance, source separation and reproducible splits.
 - [ ] 6. Pretraining and predefined playing-strength evaluation.
 - [ ] 7. Continued RL with separate demonstrations and agent-generated experience.
+
+Next proposed implementation: one bounded local-PGN/CSV runner with preparation-only
+mode, whole-item identity separation, accepted-action association, explicit update
+budget/target synchronization, existing checkpoint save and balanced RandomAgent
+evaluation. This supplies only the practical glue needed for steps 5-6; it is not
+implemented or approved for execution yet. No dataset framework, mixed replay,
+new numerical safeguards or spatial refactoring is a prerequisite. Dataset choices,
+hyperparameters and a quantitative win-rate criterion require approval before a run.
 
 Maximum budget: three controlled training attempts for this new milestone,
 including pretraining/continued-RL runs, not three per stage. None has run.
 Define the attempt protocol before execution; revisit the approach after the
 budget rather than adding runs automatically. Primary success: actual playing
-strength improvement. Approximately 1200 Elo is a longer-term goal, not achieved.
+strength improvement, immediately measured by consistent RandomAgent wins rather
+than draw-heavy score alone. Approximately 1200 Elo is a longer-term goal, not achieved.
 Endgame tablebase demonstrations are a later possibility, outside the first
 implementation sequence. Both ingestion paths and shared transition construction
 are implemented, as are milestone 4.1 standalone loss and 4.2 accepted-action
-preparation. TD integration, dataset preparation, pretraining and mixed replay remain pending.
+preparation and 4.3 combined TD/preference updates. Dataset preparation, a practical
+training runner, pretraining and mixed replay remain pending.
+Milestone 4.3 final verification passed 106 focused, 542 related regression and
+903 full-suite tests, including CUDA; whitespace checks passed. Version 0.9.5 is
+prepared, not committed or tagged. No demonstration-assisted training has run.
 Milestone 4.2 validation on 3 December passed 70 focused, 311 combined related
 regression and 816 full-suite tests; all whitespace checks passed.
 Milestone 4.1 validation passed 746 full-suite tests, including 63 new loss tests.

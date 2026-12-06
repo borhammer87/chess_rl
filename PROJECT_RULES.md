@@ -22,6 +22,12 @@ Architecture is more important than features.
 
 Code quality is more important than quantity.
 
+Immediate priority (6 December 2026): obtain an agent that consistently defeats
+RandomAgent. Playing strength is the primary progress measure; infrastructure
+completeness and test count are supporting evidence, not objectives. Preserve
+understanding and correctness while preferring the shortest practical path to
+controlled training. Deferred technical debt is not a prerequisite to training.
+
 ---
 
 # 2. REPOSITORY IS THE SOURCE OF TRUTH

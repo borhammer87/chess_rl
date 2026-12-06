@@ -97,6 +97,10 @@ not a duplicated status snapshot in this reusable prompt. The bounded direction 
 demonstration-assisted DQN retaining Spatial State-Action DQN. Do not restart the
 open-ended diagnostic cycle. Propose and review the next increment before coding.
 
+The immediate priority is consistently defeating RandomAgent. Prefer reuse and
+small practical scripts that enable controlled training and full-game evaluation;
+do not make infrastructure completeness, extra safeguards or test counts the goal.
+
 Preserve complete same-player transitions from completed human games, including
 resignations, without inventing terminal rewards from result headers. Follow the
 full acceptance and safe-recovery policy in ARCHITECTURE.md. Keep human and tactical
