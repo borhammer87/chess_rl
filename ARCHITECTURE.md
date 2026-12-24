@@ -352,9 +352,11 @@ Milestone 4.1 implements the mathematical demonstration preference loss below;
 milestone 4.2 implements separate accepted-action preparation. Milestone 4.3,
 combination with existing TD learning, is implemented below.
 Protection from ranking pressure applies only to the accepted set; undiscovered
-valid alternatives may receive ranking pressure intentionally. Dataset preparation,
-splitting/deduplication, persistence, sampling, pretraining and mixed replay are not
-implemented. Stable identities enable future whole-game/puzzle splits; they do not
+valid alternatives may receive ranking pressure intentionally. The local runner below
+now supplies bounded preparation, whole-item splitting/deduplication and sampling.
+Dataset persistence and mixed replay remain deferred. The first pretraining
+experiment is recorded in TRAINING_STATUS.md.
+Stable identities enable whole-game/puzzle splits; they do not
 prevent shared openings, transpositions or duplicate positions crossing splits.
 Tablebase demonstrations remain a possible later source. Agents, networks, encoders,
 environment, replay storage and checkpoint formats are unchanged by ingestion.
@@ -434,7 +436,7 @@ retained for consistent termination semantics; transition rewards are not recomp
 Pre-FEN history remains unavailable. There is no shortest/forced-mate proof, engine
 or search. Ingestion records, encoders, agents, networks, replay and checkpoint formats
 are unchanged by preparation. TD integration is implemented in milestone 4.3 below;
-no experimental demonstration-assisted training has occurred.
+experimental results are recorded separately in TRAINING_STATUS.md.
 
 ## Combined demonstration and TD update (milestone 4.3)
 
@@ -521,4 +523,69 @@ The immediate priority is consistently defeating RandomAgent through bounded
 training and full-game evaluation. No demonstration runner, dataset preparation,
 mixed replay or experimental demonstration training has been implemented by 4.3.
 The next proposal reuses this API and existing evaluation/checkpoint helpers in a
-small script; the maximum three controlled training attempts is unchanged.
+small script, now implemented below. Historical attempt limits are superseded by D-034.
+
+## Local demonstration runner (post-0.9.5, approved)
+
+Online continuation is now orchestrated separately by
+[scripts/train_online.py](scripts/train_online.py), using the existing
+`train_against_random()` loop. It transfers policy/target weights only, starts
+fresh Adam and online replay, and stores parent metadata plus online configuration
+and counters. Primary evaluations preserve all training RNG states and reuse the
+existing isolated greedy evaluator. The approved protocol uses truncation
+bootstrapping without modifying rewards. See README for the fixed settings and
+the separate reuse of the retained final behavior/tactical diagnostic. This is
+a completed runner and experiment; see TRAINING_STATUS.md. New runs still require authorization.
+
+[scripts/train_demonstrations.py](scripts/train_demonstrations.py) implements that
+approved script without modifying learning, ingestion, replay or checkpoint APIs.
+`prepare_data()` reads bounded local sources and retains ordinary lists of
+`(parent, original_record, accepted_ids)` triples. Whole-item deduplication and a
+seeded identity-hash split precede flattening; acceptance is prepared once per
+selected training item. Held-out items retain identity/split evidence but are not
+sampled or retained as tensor datasets. Shared positions and human/puzzle source-game
+overlap are not detected. File-order selection is not representative random sampling.
+
+`sample_batch()` chooses a source by the explicit human probability, then a uniform
+record with replacement, using a private seeded RNG. Parent identity and acceptance
+remain associated; no replay adapter is used. Longer games have more weight within
+the human pool. Existing combined updates and target synchronization are called at
+explicit update counts, with throughput measured separately from preparation/evaluation.
+
+Initial/final evaluation reuses `evaluate_against_random_both_colors()` with two
+distinct seed blocks, restoring Python RNG and model mode afterward. The same seeds
+are used before/after, but changed policies can produce different opponent trajectories.
+No cross-device bitwise reproducibility is promised. Checkpoints use existing helpers
+and an empty replay buffer; metadata contains settings, selected identities/splits,
+counts, timing and evaluations. A save precedes final evaluation so model output
+survives an evaluation failure; final metrics are saved afterward. There is no resume,
+automatic tuning, processed-dataset format or online training in this script.
+
+Record caps bound retained data per source, including held-out items, without cutting
+items. Input scanning and temporary importer memory are not bounded by those caps.
+No chess quality filter or mate-length balancing is added; preparation reports the
+selected composition. These limits and the existing numerical/RL risks remain visible
+when reviewing experiments. Attempt 1 used this architecture unchanged; measured
+results and throughput are recorded in TRAINING_STATUS.md, not architectural claims.
+
+## Standalone evaluation controls (0.10.0)
+
+`scripts/evaluate_mate_override.py` composes existing greedy selection, ChessEnv,
+RandomAgent and exact immediate terminal detection. Historical defaults are unchanged;
+`--paired` selects 04B and `--controls <04B directory>` selects 04C. No production
+network, agent, reward, replay, checkpoint format or learning algorithm is modified.
+Only saved policy/target weights are loaded for inference; stored Adam/replay/RNG
+are not restored. Evaluation preserves RNG/modes/epsilon and checks network state;
+optimizer pre-hooks reject updates. Checkpoint hashes are checked before/after.
+
+Each paired game resets/restores Python, NumPy and Torch CPU/CUDA RNGs. The neural
+epsilon-zero selection still consumes one Python random draw per decision. 04C
+rule controls mirror that opponent-stream draw while using a domain-separated
+private stream for RandomAgent choice or highest-value capture ties/fallback.
+Immediate-mate override always uses the first mating move in original legal order.
+The A/B random-control trajectories are checked exactly up to the first override;
+other cross-policy comparisons only share the seed manifest, not trajectories.
+Rule controls run on CPU; neural policies on the recorded device. One seed-42 fresh
+reference follows the old initialization recipe without claiming a certified saved
+initial policy. JSONL progress, compact summaries and representative PGNs remain
+outside production learning. Compact release evidence is under experiments/.

@@ -459,7 +459,7 @@ terminal semantics. The code was subsequently corrected and
 tested, but no updated diagnostic-game TD result has yet
 been measured.
 
-## Current experimental status
+## Historical experimental status (before demonstration training)
 
 The baseline configuration has been restored after the controlled gamma and
 truncation-penalty experiments.
@@ -989,4 +989,496 @@ to 0.634858. No adjusted weights were saved, so their rankings cannot be recover
 The completed reward extraction was reported passing 74 specific tests
 and 551 full-suite tests. The helper and regression tests exist in source;
 these counts are prior execution reports, not a fresh test run or training result.
-No demonstration-assisted training results or established Elo rating exist yet.
+At this historical diagnostic boundary, no demonstration-assisted training results
+or established Elo rating existed; attempt 1 is recorded below.
+
+## Demonstration training attempt 1 of 3 - 6 December 2026
+
+Approved fixed-budget run completed successfully (exit code 0), using the existing
+runner without changes to learning, architecture, rewards, datasets or orchestration.
+The predefined target was at least 70 outright wins in EACH independently seeded
+100-game balanced evaluation block. **Target not met:** final wins were 10 and 9,
+versus 1 and 1 initially. One of the maximum three controlled training attempts
+has been used; no second attempt or corrective optimization was performed.
+
+### Configuration and provenance
+
+- Fresh Spatial State-Action DQN, initialization/sampling seed 42, CUDA on NVIDIA
+  GeForce RTX 4060 Laptop GPU, PyTorch 2.11.0+cu130.
+- 5,000 updates, batch size 32: 160,000 sampled records with replacement; expected
+  human/puzzle proportions 75%/25%, uniform records within each source.
+- Adam learning rate 0.0001, gamma 0.99, margin 0.1, preference weight 0.1;
+  target synchronization every 250 updates (20 synchronizations), logs every 100.
+- Local inputs: `data/local/human.pgn` and `puzzles.csv`.
+  300 human games (both ratings >=1600; 289 rapid, 11 classical), and 3,000 puzzles
+  (1,500 mateIn1, 1,000 mateIn2, 500 mateIn3). See CURRENT_STATE.md for selection.
+- Seed-42 whole-item holdout fraction 0.1; max 300 games / 3,000 puzzles and 30,000
+  records per source. Human training/holdout records 19,868/1,585; puzzle records
+  4,520/480. Total 24,388 training and 2,065 held-out records. No rejects, duplicates
+  or empty items in these filtered inputs. Accepted actions prepared once.
+- SHA-256 verified against the selection manifest before execution and unchanged
+  afterward: human `67fee19688dffef74dda4cb937124623745016ac04da50901af9e1e09bf48f7a`;
+  puzzles `967491a232b32eac2f012ccfddc7de43926a89e7b3523fa6717b2245f639ad4c`.
+- Greedy evaluation seeds 54321 and 98765, each 50 White then 50 Black games;
+  maximum 150 learner decisions per game. Same seed blocks before/after, with no
+  evaluation training. Changed policies can still produce different trajectories.
+- Source baseline: local v0.9.5 commit `f587175`, plus the approved uncommitted runner
+  and tests. The exact executed command is retained in README.md; checkpoint metadata
+  includes every argument, source/split manifest and aggregate evaluation results.
+
+### Timing and loss measurements
+
+Training-only duration: **572.8301 seconds (9 min 32.83 s)**, **8.7286 updates/s**,
+**279.3149 sampled records/s**. Preparation took 9.3919 s. Initial seed evaluations
+were 19.9844 s and 19.3318 s; final evaluations 13.4284 s and 14.0753 s.
+Original process wall time was 653.0157 s (10 min 53.02 s), including startup,
+preparation, evaluations and saves. It ran from 01:35:23 to 01:46:16 CET.
+Read-only color reproduction afterward is excluded from all original run timings.
+
+Losses below are pre-update batch losses averaged over each indicated 100-update
+interval, not exact first/last single-update values or held-out dataset losses.
+Total = TD + 0.1 * unweighted preference loss.
+
+| Updates in interval | TD loss | Unweighted preference loss | Total loss |
+| --- | ---: | ---: | ---: |
+| 1-100 | 0.114011 | 0.171179 | 0.131129 |
+| 901-1000 | 0.0256478 | 0.13204 | 0.0388518 |
+| 1901-2000 | 0.0122226 | 0.112689 | 0.0234915 |
+| 2901-3000 | 0.0105885 | 0.107801 | 0.0213686 |
+| 3901-4000 | 0.0115793 | 0.106844 | 0.0222637 |
+| 4901-5000 | 0.00939721 | 0.105342 | 0.0199314 |
+
+All 50 intervals are retained in the execution log and summary JSON. Total interval
+loss was not monotonic: minimum 0.0161566 (updates 3201-3300), maximum 0.131129
+(first interval). No numerical exception or execution failure occurred. All 65 saved
+agent tensors (policy, target and optimizer) were finite on post-run inspection.
+This observation does not remove the documented extreme-numerical limitations.
+
+### Initial and final playing-strength evaluation
+
+| Phase | Seed | Color | Games | Wins | Draws | Losses | Truncated | Win rate |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| initial | 54321 | white | 50 | 0 | 0 | 8 | 42 | 0% |
+| initial | 54321 | black | 50 | 1 | 0 | 8 | 41 | 2% |
+| initial | 98765 | white | 50 | 0 | 2 | 4 | 44 | 0% |
+| initial | 98765 | black | 50 | 1 | 5 | 2 | 42 | 2% |
+| final | 54321 | white | 50 | 7 | 33 | 1 | 9 | 14% |
+| final | 54321 | black | 50 | 3 | 34 | 0 | 13 | 6% |
+| final | 98765 | white | 50 | 4 | 31 | 0 | 15 | 8% |
+| final | 98765 | black | 50 | 5 | 25 | 2 | 18 | 10% |
+
+| Phase | Seed | Games | Wins | Draws | Losses | Truncated | Win rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| initial | 54321 | 100 | 1 | 0 | 16 | 83 | 1% |
+| initial | 98765 | 100 | 1 | 7 | 6 | 86 | 1% |
+| final | 54321 | 100 | 10 | 67 | 1 | 22 | 10% |
+| final | 98765 | 100 | 9 | 56 | 2 | 33 | 9% |
+
+Combined initial: 2 wins, 7 draws, 22 losses, 169 truncations (1% outright wins).
+Combined final: 19 wins, 123 draws, 3 losses, 55 truncations (9.5% outright wins).
+Draws and truncations are not wins. The two separate blocks each failed the target.
+
+The unmodified runner stores only balanced aggregate results. To provide the requested
+color breakdown, a separate read-only evaluation recreated the initial seed-42 model
+and loaded the final checkpoint, then called the existing single-color helper in the
+same White/Black order and continuous per-seed Python RNG stream. All four blocks'
+W/D/L/truncation totals matched the original runner exactly. These reproduced games
+are a breakdown of the original evidence, not additional independent evaluation
+blocks or an additional training attempt. The checkpoint hash was unchanged.
+
+### Retained evidence and limitations
+
+- [Complete execution log](checkpoints/demonstrations/attempt_1.log).
+- [Checkpoint](checkpoints/demonstrations/attempt_1.pt), 18,767,084 bytes; SHA-256
+  `2b884ffab7baef97ac82f29c481c586dc36f0a167872c64957d34404bb1bab9f`.
+- [Timing and exit status](checkpoints/demonstrations/attempt_1_execution.json).
+- [Settings, metrics and all 50 loss intervals](checkpoints/demonstrations/attempt_1_summary.json).
+- [Per-color evaluation log](checkpoints/demonstrations/attempt_1_colors.log) and
+  [structured per-color results](checkpoints/demonstrations/attempt_1_colors.json).
+- [Relevant source hashes](checkpoints/demonstrations/attempt_1_source_hashes.json)
+  and [read-only color reproduction script](checkpoints/demonstrations/attempt_1_colors.py).
+
+These artifacts are local and ignored by Git; the selected datasets and selection
+manifest remain outside the repository. No weights, datasets or source were changed
+by post-run evaluation. No test suite was rerun for this experiment/documentation-only
+session; the approved runner's prior verification remains 922 passing tests.
+
+Measured wins improved over the untrained model in these blocks, but the result is
+predominantly draw-heavy and does not establish consistent victories, training-seed
+reproducibility, general tactical performance or an Elo rating. Held-out puzzle/game
+metrics were not computed. There was no algorithm, architecture or reward change,
+no tuning during execution and no extra optimization. See DIAGNOSTICS.md for the
+bounded interpretation rather than attributing a unique cause to these outcomes.
+
+## Attempt 1 behavior diagnostic - 6 December 2026 (evaluation only)
+
+Used the unchanged attempt-1 checkpoint on CUDA with new seed **20261206**,
+50 White then 50 Black games, continuous per-block Python RNG and the existing
+150-agent-decision horizon. Reused `save_greedy_evaluation_game`, ChessEnv,
+material_balance, checkpoint loading and the existing immediate-mate enumerator.
+No optimization, target synchronization, hyperparameter tuning or dataset edits.
+This is not attempt 2; two controlled training attempts remain.
+
+### New full-game block
+
+| Agent color | Games | Wins | Losses | Draws | Truncated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| White | 50 | 7 | 0 | 32 | 11 |
+| Black | 50 | 5 | 0 | 29 | 16 |
+| Total | 100 | 12 | 0 | 61 | 27 |
+
+Outright win rate 12%. The 61% draw rate closely resembles the original 61.5%,
+but these are new games, not a reconstruction of the original draw reasons.
+Exact actual board endings: **57 FIVEFOLD_REPETITION, 3 STALEMATE,
+1 INSUFFICIENT_MATERIAL**. Zero seventy-five-move-rule or other draws. Threefold
+and fifty-move draws are not automatically claimed; truncations remain separate.
+All three stalemates followed an agent move. Fivefold repetition is an automatic
+outcome, not evidence that the policy intentionally chooses a draw.
+
+Mean length: **212.65 plies (106.325 paired-move equivalents)**, or **106.17 agent
+decisions**. Material uses existing pawn=1, knight/bishop=3, rook=5, queen=9 values,
+from the agent's perspective, measured initially and after EVERY ply.
+
+| Outcome | N | Mean plies | Mean final material | Final range | Mean per-game maximum advantage | Highest advantage |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Win | 12 | 48.42 | +19.58 | -8 to +44 | +21.67 | +44 |
+| Draw | 61 | 206.03 | +18.13 | +2 to +34 | +26.69 | +36 |
+| Truncated | 27 | 300.59 | +10.00 | +1 to +23 | +24.00 | +39 |
+| Loss | 0 | N/A | N/A | N/A | N/A | N/A |
+
+Overall mean final advantage +16.11; mean per-game maximum +25.36; absolute
+maximum +44 (promotions can increase total material). Every drawn/truncated game
+ended with positive material balance. Material advantage is not proof of a forced win.
+
+There were **266 agent decision visits with a legal mate-in-one**, in **59 games**;
+**12/266 (4.51%)** selected a mating move, 254 missed. These visits comprise 239
+unique placement/turn/castling/en-passant positions (move counters omitted for this
+uniqueness count). Repeated visits remain in the conversion denominator. Draws
+contained 170 opportunities and truncations 45, all missed; wins contained 51,
+of which 12 converted. Detection enumerated only immediate legal moves, without
+opponent-response search or engine evaluation.
+
+### Existing held-out tactical puzzles
+
+Selected strictly by the checkpoint's saved whole-puzzle holdout manifest:
+**295 puzzles = 151 mateIn1 + 103 mateIn2 + 41 mateIn3**, containing **480 solver
+positions**. Verified every held-out identity and record count. Setup moves excluded.
+Recreated the initial model using the original seed 42, construction order, spatial
+architecture and device; compared it with the unchanged trained policy. Legal actions
+retain stored order, with greedy argmax and the existing spatial scoring interface.
+Accepted IDs come from `prepare_accepted_actions`: recorded action plus immediate mates.
+
+First solver action only:
+
+| Mate label | Positions | Initial recorded | Trained recorded | Initial accepted | Trained accepted |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| mateIn1 | 151 | 7/151 (4.64%) | 41/151 (27.15%) | 7/151 (4.64%) | 43/151 (28.48%) |
+| mateIn2 | 103 | 3/103 (2.91%) | 31/103 (30.10%) | 3/103 (2.91%) | 31/103 (30.10%) |
+| mateIn3 | 41 | 0/41 (0.00%) | 7/41 (17.07%) | 0/41 (0.00%) | 7/41 (17.07%) |
+
+All recorded solver positions (later positions follow the supplied line):
+
+| Mate label | Positions | Initial recorded | Trained recorded | Initial accepted | Trained accepted |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| mateIn1 | 151 | 7/151 (4.64%) | 41/151 (27.15%) | 7/151 (4.64%) | 43/151 (28.48%) |
+| mateIn2 | 206 | 9/206 (4.37%) | 75/206 (36.41%) | 9/206 (4.37%) | 76/206 (36.89%) |
+| mateIn3 | 123 | 3/123 (2.44%) | 44/123 (35.77%) | 3/123 (2.44%) | 47/123 (38.21%) |
+
+Immediate-mate selection, restricted to solver positions with a legal mate-in-one:
+
+| Puzzle label | Mate opportunities | Initial mating selections | Trained mating selections |
+| --- | ---: | ---: | ---: |
+| mateIn1 | 151 | 7/151 (4.64%) | 43/151 (28.48%) |
+| mateIn2 | 103 | 6/103 (5.83%) | 45/103 (43.69%) |
+| mateIn3 | 41 | 2/41 (4.88%) | 24/41 (58.54%) |
+
+Across all 295 mate-available positions, mating selection increased from 15/295
+(5.08%) to 112/295 (37.97%). First-action mateIn1 accuracy is 43/151 (28.48%)
+for the trained model versus 7/151 (4.64%) initially. No first-action mate-in-one
+was available in the mateIn2/3 items. Later positions were supplied from recorded
+lines even when the policy's earlier choice differed: these are independent
+position-selection measurements, NOT complete puzzle-solving rates. Non-accepted
+moves are not established objectively wrong; alternative multi-ply solutions are
+not searched. Whole-puzzle holdout does not prove position/source-game independence.
+
+### Representative games and evidence
+
+[Ten annotated PGNs](checkpoints/demonstrations/attempt_1_behavior_seed20261206/representative_10.pgn)
+contain games 7, 54 (wins); 1, 51, 3 (fivefold draws); 15, 57 (stalemates);
+73 (insufficient material); 2, 56 (truncations). Selection is illustrative: earliest
+examples by outcome/color, then additional termination/color strata, then file order.
+It is not a representative random subsample. There were no losses to export.
+Annotations mark missed/selected immediate mates and final/maximum material.
+All ten exported PGNs were reparsed and matched their original final positions.
+
+Examples: game 51 missed 17 immediate-mate opportunities and drew by fivefold with +25 material;
+game 2 missed 37.f4# and truncated at +13 while its queen repeatedly moved between
+h8 and h1; game 15 missed 24.Qg6# and later stalemated with +24 material.
+Game 54 converted Fool's Mate as Black; game 7 won by promotion checkmate.
+These are observations of specific games, not a proof of a unique learning failure.
+
+All artifacts are local, ignored by Git, under
+[attempt_1_behavior_seed20261206](checkpoints/demonstrations/attempt_1_behavior_seed20261206/):
+`diagnostic.py` (one-off script), `execution.log`, `summary.json`, `games.json`,
+`tactical_positions.json`, and all 100 individual PGNs in `games/`.
+The diagnostic took 23.47 s. Checkpoint SHA-256 remained
+`2b884ffab7baef97ac82f29c481c586dc36f0a167872c64957d34404bb1bab9f`;
+puzzle SHA-256 remained `967491a232b32eac2f012ccfddc7de43926a89e7b3523fa6717b2245f639ad4c`.
+Exact in-memory comparisons also preserved policy, target, optimizer and epsilon for
+both models. An optimizer-step guard was installed on the temporary instances; no
+step occurred. Game-history, PGN/outcome/material and holdout alignment assertions
+passed. No production code or tests changed; no test suite was rerun for this audit.
+
+## Controlled demonstration attempt 2 - 6 December 2026
+
+Approved comparison: fresh Spatial State-Action DQN initialized with seed 42,
+with **preference_weight=1.0 instead of 0.1**. No resume. All other training and
+evaluation settings matched attempt 1; only the checkpoint destination also changed.
+Checkpoint metadata comparisons verified identical data summaries, whole-item
+identities/splits and initial evaluation outcomes. Dataset SHA-256 values matched
+the selection manifest before execution:
+
+- Human: `67fee19688dffef74dda4cb937124623745016ac04da50901af9e1e09bf48f7a`.
+- Puzzle: `967491a232b32eac2f012ccfddc7de43926a89e7b3523fa6717b2245f639ad4c`.
+
+The 300 games and 3000 puzzles supplied 24,388 training and 2,065 holdout records
+(480 puzzle records). Preparation reported no rejected, duplicate or empty items.
+CUDA was verified on the RTX 4060 Laptop GPU. The separate output did not exist
+before the run. Executed command (not authorization to repeat):
+
+```powershell
+python -u -m scripts.train_demonstrations --pgn data/local/human.pgn --puzzles data/local/puzzles.csv --max-games 300 --max-puzzles 3000 --max-records 30000 --holdout 0.1 --seed 42 --updates 5000 --human-fraction 0.75 --batch-size 32 --lr 0.0001 --gamma 0.99 --margin 0.1 --preference-weight 1.0 --target-every 250 --device cuda --log-every 100 --eval-seeds 54321 98765 --eval-per-color 50 --max-agent-steps 150 --checkpoint checkpoints/demonstrations/attempt_2.pt
+```
+
+### Training measurements
+
+All 5,000 updates completed: 160,000 sampled records and 20 target synchronizations.
+Preparation took 10.55 s; optimization 821.49 s (13 min 41.49 s), at 6.086 updates/s
+and 194.77 sampled records/s. Entire process took 909.88 s (15 min 9.88 s), from
+10:34:50.72 to 10:50:00.60 local time (+01:00), exiting successfully. Attempt 1
+optimization took 572.83 s, at 8.729 updates/s and 279.31 records/s.
+
+There was an unexplained 164.83 s interval covering updates 1801-1900. It is included
+in the reported duration; no time was removed. Thus this is not a clean compute-cost
+comparison of the loss weights. No numerical exception occurred; saved agent tensors
+were finite. No production code, tests, learning settings other than the approved
+weight, or data were changed.
+
+Losses below are means over the preceding 100 updates, not measurements before training:
+
+| Update | TD | Unweighted preference | Total (weight 1.0) |
+| --- | ---: | ---: | ---: |
+| 100 | 0.117332 | 0.142718 | 0.260050 |
+| 1000 | 0.0350784 | 0.107562 | 0.142640 |
+| 2000 | 0.0140402 | 0.104145 | 0.118185 |
+| 3000 | 0.0114765 | 0.102321 | 0.113797 |
+| 4000 | 0.0119094 | 0.101499 | 0.113408 |
+| 5000 | 0.00989787 | 0.100619 | 0.110517 |
+
+Attempt 1 first/last interval TD: 0.114011 / 0.00939721; unweighted preference:
+0.171179 / 0.105342; total: 0.131129 / 0.0199314. Total losses use different
+weights and are not directly comparable objectives. All 50 intervals are retained.
+
+### Original balanced evaluation blocks
+
+Each block has 100 games, 50 per color, with the same 150-agent-decision horizon.
+Initial outcomes were identical for both attempts. Counts below are wins/draws/losses/
+truncations; truncations are not draws.
+
+| Seed | Initial W/D/L/T | Attempt 1 final W/D/L/T | Attempt 2 final W/D/L/T | Final win rate: 1 -> 2 |
+| --- | --- | --- | --- | --- |
+| 54321 | 1/0/16/83 | 10/67/1/22 | 15/73/1/11 | 10% -> 15% |
+| 98765 | 1/7/6/86 | 9/56/2/33 | 10/80/0/10 | 9% -> 10% |
+
+Combined final outcomes: attempt 1, 19/123/3/55; attempt 2, 25/153/1/21.
+The requirement of at least 70 outright wins in EACH block was not achieved.
+
+### Repeated evaluation-only behavior diagnostic
+
+The existing temporary diagnostic was reused with only the attempt label, checkpoint
+path and expected hash changed. Seed 20261206, 50 games per color, no draw claims,
+identical horizon and held-out puzzle identities. No optimization occurred. Diagnostic
+time was 28.50 s. Policy, target, Adam state and epsilon were compared before/after;
+an optimizer-step guard and PGN/outcome/material/alignment assertions passed.
+
+| Measurement | Attempt 1 | Attempt 2 |
+| --- | ---: | ---: |
+| Wins / draws / losses / truncations | 12 / 61 / 0 / 27 | 8 / 80 / 2 / 10 |
+| Outright wins | 12% | 8% |
+| Fivefold repetition draws | 57 | 70 |
+| Stalemates | 3 | 10 |
+| Insufficient-material draws | 1 | 0 |
+| Move-count / other draws | 0 / 0 | 0 / 0 |
+| Mean plies | 212.65 | 164.85 |
+| Mean agent decisions | 106.17 | 82.32 |
+| Mean final material advantage | +16.11 | +22.10 |
+| Mean per-game maximum advantage | +25.36 | +28.71 |
+| Highest material advantage | +44 | +46 |
+| Mating selections / immediate-mate visits | 12/266 (4.51%) | 8/345 (2.32%) |
+| Games with an available immediate mate | 59 | 58 |
+
+Attempt 2 White: 6 wins, 38 draws, 0 losses, 6 truncations; Black: 2 wins,
+42 draws, 2 losses, 4 truncations. All ten stalemates followed the agent's move.
+The 345 mate opportunities include repeated visits, comprising 286 distinct positions
+by placement/turn/castling/en-passant. 337 opportunities were missed. Draws contained
+274 opportunities, truncations 30, and wins 41 (8 converted); losses contained none.
+Detection used legal-move enumeration and immediate terminal checks only.
+
+Material uses existing 1/3/3/5/9 values, measured from the agent's perspective after
+every ply. Promotions can increase the total available material.
+
+| Attempt 2 outcome | N | Mean plies | Mean final advantage | Final range | Mean per-game maximum | Highest advantage |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Win | 8 | 43.00 | +32.38 | +24 to +43 | +32.38 | +43 |
+| Draw | 80 | 162.71 | +22.93 | +5 to +45 | +29.05 | +46 |
+| Loss | 2 | 60.00 | +5.00 | -1 to +11 | +13.00 | +26 |
+| Truncated | 10 | 300.40 | +10.70 | 0 to +20 | +26.20 | +31 |
+
+Attempt 1 mean final material by outcome was +19.58 wins, +18.13 draws and +10.00
+truncations, with no losses. Material is not proof of a forced win. Different policy
+trajectories mean the two game-position distributions are not matched samples.
+
+### Held-out tactical position comparison
+
+All 295 whole-puzzle identities and 480 solver records matched attempt 1 exactly;
+all reconstructed initial-model selections matched its previous audit. Initial
+accuracies remain those in the attempt 1 tables above. Setup moves are excluded.
+Accepted actions are the recorded move plus every legal immediate mate.
+
+| First solver position | N | Attempt 1 recorded / accepted | Attempt 2 recorded / accepted |
+| --- | ---: | --- | --- |
+| mateIn1 | 151 | 41 (27.15%) / 43 (28.48%) | 52 (34.44%) / 54 (35.76%) |
+| mateIn2 | 103 | 31 (30.10%) / 31 (30.10%) | 38 (36.89%) / 38 (36.89%) |
+| mateIn3 | 41 | 7 (17.07%) / 7 (17.07%) | 14 (34.15%) / 14 (34.15%) |
+
+| All supplied solver positions | N | Attempt 1 recorded / accepted | Attempt 2 recorded / accepted |
+| --- | ---: | --- | --- |
+| mateIn1 | 151 | 41 (27.15%) / 43 (28.48%) | 52 (34.44%) / 54 (35.76%) |
+| mateIn2 | 206 | 75 (36.41%) / 76 (36.89%) | 82 (39.81%) / 84 (40.78%) |
+| mateIn3 | 123 | 44 (35.77%) / 47 (38.21%) | 54 (43.90%) / 58 (47.15%) |
+
+Immediate-mate selection restricted to mate-available positions: mateIn1 43/151 ->
+54/151; mateIn2 45/103 -> 46/103; mateIn3 24/41 -> 27/41. Combined: 112/295
+(37.97%) -> 127/295 (43.05%), versus initial 15/295 (5.08%). These are independent
+position-selection results on the supplied solution lines, NOT complete puzzle-solving
+rates. No alternative multi-ply solutions were searched. Non-accepted actions are not
+proven incorrect, and whole-item separation does not prove position independence.
+
+### Retained evidence and budget
+
+- [Checkpoint](checkpoints/demonstrations/attempt_2.pt), SHA-256
+  `0884c8f2da7e843ed5a67a15066c78e19093f8cc2e0501b34055c7d4448ac91b`.
+- [Complete execution log](checkpoints/demonstrations/attempt_2.log),
+  [execution timestamps](checkpoints/demonstrations/attempt_2_execution.json),
+  [settings, outcomes and loss intervals](checkpoints/demonstrations/attempt_2_summary.json).
+- [Behavior and tactical summary](checkpoints/demonstrations/attempt_2_behavior_seed20261206/summary.json),
+  [diagnostic log](checkpoints/demonstrations/attempt_2_behavior_seed20261206/execution.log),
+  [per-game evidence](checkpoints/demonstrations/attempt_2_behavior_seed20261206/games.json),
+  [tactical selections](checkpoints/demonstrations/attempt_2_behavior_seed20261206/tactical_positions.json).
+- [Ten annotated representative PGNs](checkpoints/demonstrations/attempt_2_behavior_seed20261206/representative_10.pgn):
+  games 9, 60, 1, 51, 8, 81, 76, 12, 55, 2. Illustrative selection by outcome/color,
+  then termination/color, then file order. All ten reparsed and matched final positions.
+  All 100 individual PGNs and the one-off diagnostic script are retained alongside.
+
+Attempt 1's checkpoint hash remained unchanged. Artifacts are local and ignored by
+Git; no production code or tests changed and no test suite was rerun for this
+experiment/documentation task. Two of the three allowed training attempts have now
+been used. The final attempt remains unspent; there was no automatic further run.
+
+## Online attempt 3 completed - 6 December 2026
+
+The approved command completed with exit code 0 in 3,706.00 s. Parent attempt-1
+policy/target transferred unchanged initially; fresh Adam and fresh online PER.
+2,000 alternating-color episodes, maximum 150 learner decisions, seed 67890,
+CUDA, epsilon .30 -> .05 with .998 decay only on updating episodes, replay 10,000,
+warm-up 1,000, batch 32, lr .0001, gamma .99, one ordinary DQN update/decision,
+target sync 10 episodes, checkpoint every 100, progress every 25. Truncation
+bootstrapping enabled; existing -.1 truncation penalty and all other rewards intact.
+No tuning, automatic checkpoint selection or early stopping occurred.
+
+Exploratory training: 261 wins, 727 draws, 17 losses, 995 truncations; mean 120.812
+decisions, 240,625 optimization updates, final epsilon .05, replay size 10,000.
+These are not greedy playing-strength measurements.
+
+| Checkpoint | Seed 54321 W/D/L/T | Seed 98765 W/D/L/T |
+| --- | --- | --- |
+| Loaded baseline | 10/67/1/22 | 9/56/2/33 |
+| Episode 1,000 | 11/39/3/47 | 6/40/1/53 |
+| Episode 2,000 | 11/45/1/43 | 13/43/1/43 |
+
+All twenty periodic checkpoints and the complete execution/progress logs remain
+under `checkpoints/online/`. Primary evaluations isolate training state. No run
+was restarted. The intended seed-20261206 behavior/held-out tactical follow-up was
+not executed before the later evaluation requests; no attempt-3 tactical result
+is claimed. Attempts 1/2 retain their historical diagnostics unchanged.
+
+## Experiments 04 and 04B - December 2026
+
+04 reproduced all historical neural baselines (19/25/24 wins per 200 for attempts
+1/2/3). Immediate-mate hybrids produced 108/114/133 wins; +44.5/+44.5/+54.5 pp.
+Attempt-3 hybrid blocks were 64 and 69, below the original two-block criterion.
+The shared block RNG was not an exact game-by-game pairing after early mates.
+No training or model selection occurred. Evaluation elapsed: 152.08 s.
+
+04B: master seed 2026122304, 1,000 independent per-game seeds, ten 100-pair blocks,
+50 White/50 Black per block, 150 learner decisions. Neural/hybrid executions reset
+all RNGs and preserve action order. All 1,000 paired prefixes passed verification;
+all original wins persisted. Hybrid wins exactly equaled neural games with an
+available mate (757); 636 previously non-winning outcomes became victories.
+
+| Policy | W/D/L/T | White wins / 500 | Black wins / 500 | Mean decisions |
+| --- | --- | ---: | ---: | ---: |
+| Pure neural | 121/405/13/461 | 69 | 52 | 120.478 |
+| Hybrid | 757/83/11/149 | 401 | 356 | 74.770 |
+
+Hybrid block wins: 78,81,76,73,71,78,77,70,77,76; all ten >=70. Rate 75.7%,
+Wilson 95% 72.95-78.26%, block minimum/maximum 70/81%. First mate decision mean
+57.49, median 51, range 5-147. Evaluation elapsed: 803.20 s. The later full PGN
+audit recorded 29,457.12 s wall time with an unexplained prolonged interval; it
+must not be treated as pure compute throughput. All 2,000 PGNs and checkpoint
+integrity were verified. This achieves the expanded hybrid milestone, not pure
+neural strength or the original 04 two-block outcome retroactively.
+
+The 243 hybrid non-wins comprised 53 repetitions, 21 stalemates, 7 insufficient
+material, 2 seventy-five-move draws, 149 horizons and 11 defeats. Mean/median final
+advantage +11.31/+11; thresholds >=5/9/15: 187/144/79 games (overlapping classes).
+Opponent bare king: 130; with own rook/queen: 88. Immediate own-move reversals on
+>=30% of ALL learner decisions: 78 games. These are descriptive classifications,
+not proven winning positions.
+
+## Experiment 04C - control policies
+
+Exactly the 04B seed/color/block manifest; 6,000 new games, G reused without replaying
+04B. A/B random control pairs share exact prefixes and all 1,000 checks passed.
+CPU rule policies use a private `random.Random("04C:learner:{seed}")`; the opponent
+retains the 04B global seed and one discarded draw per learner decision. This
+preserves opponent RNG consumption as far as policy-dependent legal moves allow.
+Neural controls use CUDA and the unchanged 04B per-game initialization.
+
+| Policy | W/D/L/T | Win rate | Wilson 95% | Blocks >=70 | Mate games | Mean material | Mean decisions | Seconds |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| A: RandomAgent | 64/144/70/722 | 6.4% | 5.04-8.09% | 0 | 524 | -0.25 | 137.43 | 49.80 |
+| B: RandomAgent + mate | 524/64/47/365 | 52.4% | 49.30-55.48% | 0 | 524 | +2.76 | 96.58 | 39.69 |
+| C: highest-value capture + mate | 853/79/1/67 | 85.3% | 82.97-87.36% | 10 | 853 | +26.84 | 56.04 | 23.02 |
+| D: seed-42 fresh spatial reference + mate | 204/16/120/660 | 20.4% | 18.02-23.01% | 0 | 204 | -4.67 | 120.39 | 197.79 |
+| E: attempt 1 + mate | 560/321/5/114 | 56.0% | 52.91-59.05% | 0 | 560 | +17.71 | 67.86 | 115.64 |
+| F: attempt 2 + mate | 671/271/4/54 | 67.1% | 64.13-69.94% | 3 | 671 | +21.75 | 52.84 | 94.34 |
+| G: attempt 3 + mate (reused 04B) | 757/83/11/149 | 75.7% | 72.95-78.26% | 10 | 757 | +19.80 | 74.77 | reused |
+
+Elapsed: 523.65 s for 6,000 new games; G evaluation time
+is not counted again. Per-policy throughput and all block/color metrics are retained
+in the [compact JSON](experiments/2026-12-randomagent/results.json).
+The 45-minute planning budget was not exceeded.
+
+D follows documented seed 42 and original constructor settings, but no historical
+initial-weight checkpoint exists for exact certification: it is a freshly initialized
+reference, one initialization only. Paired per-seed outcome differences are saved;
+only A/B isolate a single intervention with exact common prefixes. Across different
+policies, comparison is empirical, not an isolated causal account of learning.
+
+Checkpoints were unchanged before/after every evaluation. No real-data optimization,
+reward/model changes or subsequent experiments occurred. Release verification:
+50 evaluator tests, 181 related tests and 980 full-suite tests passed. Tests used
+an isolated working directory to preserve legacy PGNs. Full large/local artifacts
+are retained under `checkpoints/evaluations/`; compact public provenance/results,
+hashes, RNG conventions and commands are in `experiments/2026-12-randomagent/`.

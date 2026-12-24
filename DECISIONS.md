@@ -399,7 +399,7 @@ Replace the original DQN immediately, keep modifying only reward/PER, enlarge th
 ### Consequences
 Two model families now coexist. The State-Action model has pipeline-level CPU smoke-test coverage but no demonstrated long-run or comparative strength. It is not yet integrated into frozen-opponent self-play or `main()`. Any future promotion to the primary architecture requires evidence rather than assumption.
 
-## Current unresolved decisions
+## Historical unresolved decisions
 
 The repository does not yet decide:
 
@@ -816,3 +816,31 @@ completion. A small practical data/training/evaluation script is the next propos
 not an approved experiment. Retain the three-attempt maximum across pretraining and
 continued RL, with predefined budgets and full-game criteria. No strength or Elo
 improvement is claimed from implementation or test results.
+
+## D-034 - Labeled controls, concise workflow and hypothesis-driven budgets
+
+### Status
+
+Accepted by the user for 04C and release consolidation, December 2026.
+Supersedes the fixed three-attempt cap and exhaustive ordinary-task inspection
+requirements in earlier workflow descriptions, including D-030 through D-033.
+The three historical runs remain recorded as completed, not reset or erased.
+
+### Decision and motivation
+
+Keep small hypothesis-driven experiments with explicit compute budgets and approval.
+Permit clearly labeled hybrid rules in evaluation and measure pure neural outcomes
+separately. Reuse existing infrastructure; inspect current status/rules/relevant
+code/tests normally and reserve repository-wide audits for major changes or audits.
+The 04B/04C controls distinguish programmed conversion from learned fallback play.
+
+### Alternatives and consequences
+
+Continuing the fixed attempt cap, treating hybrid wins as neural learning, adding
+rules to production agents, or immediately enlarging networks/training would obscure
+the educational question. No production architecture or reward change is made.
+The next proposal is a small separated own-game mate-label dataset and supervised
+selection study; afterstates and integration depend on evidence. This direction
+does not authorize new dataset generation or optimization. Archive historical
+status, publish compact reproducibility evidence, and keep large/private artifacts
+local. New budgets still need explicit approval; no open-ended experiment loop.

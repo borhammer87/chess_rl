@@ -2,7 +2,7 @@
 
 Educational chess reinforcement-learning project built around DQN variants and `python-chess`.
 
-The repository currently keeps two model approaches in parallel: the original fixed-output `DQNCNN`, which is the model used by the main frozen-opponent self-play workflow, and an experimental explicit `StateActionDQN`. The State-Action path supports sustained end-to-end RandomAgent training and has completed reproducible 100-episode and 500-episode CPU probes, but it has not replaced the original model and has not demonstrated reliable playing strength.
+The repository currently keeps two model approaches in parallel: the original fixed-output `DQNCNN`, which is the model used by the main frozen-opponent self-play workflow, and an experimental explicit `StateActionDQN`. The State-Action path supports sustained end-to-end RandomAgent training and has completed reproducible 100-episode and 500-episode CPU probes, but it has not replaced the original model. Pure neural strength remains limited; the labeled hybrid results below are separate.
 
 ## Current capabilities
 
@@ -40,7 +40,7 @@ The repository currently keeps two model approaches in parallel: the original fi
 
 ## Installation
 
-The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.9.5`.
+The package uses the `src/` layout and is configured by `pyproject.toml` as version `0.10.0`.
 
 The repository metadata currently does not declare runtime dependencies. A working development environment therefore needs the project installed/importable plus the libraries used by the source and tests, notably PyTorch, `python-chess`, NumPy and pytest.
 
@@ -80,39 +80,39 @@ The balanced evaluation score is `(wins + 0.5 * draws) / episodes`; truncated ga
 - Explicit CPU/CUDA selection is available for the experimental State-Action probe, not the original `main()` self-play workflow. A CUDA-enabled PyTorch build and compatible NVIDIA GPU are required for `--device cuda`.
 - Runtime dependencies are not declared in `pyproject.toml`.
 
-## Current objective
+## Current objective and measured status
 
-The immediate priority is an agent that consistently defeats RandomAgent, using
-demonstration-assisted DQN with the existing Spatial State-Action architecture.
-Playing strength takes priority over infrastructure completeness and test count.
-The reusable reward composition is
-implemented, along with human PGN and Lichess tactical puzzle ingestion. Milestone
-4.1 adds a standalone mathematical multi-positive preference loss in
-[demonstration_loss.py](src/chess_rl/training/demonstration_loss.py). Milestone 4.2
-adds [prepare_accepted_actions()](src/chess_rl/training/demonstration_actions.py).
-Milestone 4.3 combined TD/preference updates are complete and independently approved;
-the final implementation passed **903 tests**. No demonstration training command
-exists yet. The next proposed increment is a small local-data training/evaluation
-runner, not a generalized dataset framework. The approved policy and intentional incomplete supervision
-are described in [ARCHITECTURE.md](ARCHITECTURE.md); no chess search is planned.
+The labeled hybrid milestone is achieved: 04B produced 757/1,000 wins against
+RandomAgent (all ten blocks >=70; Wilson 95% 72.95-78.26%). Pure neural wins were
+121/1,000. Control experiment 04C shows that learning adds value over a fresh
+reference/random fallback, but the highest-value-capture+mate control outperforms
+the trained hybrid. This is not an Elo estimate or evidence against strong opponents.
 
-Supported sources are standard human PGNs (including completed resignations without
-invented terminal rewards) and Lichess mate-in-one/two/three puzzle CSVs. Preserve
-human, tactical and ordinary agent-generated experience as distinct sources.
-Endgame tablebase demonstrations may be considered later.
+Next: propose a small own-game immediate-mate learning study with separated data,
+exact labels, unseen-position evaluation and retention checks. No next training is
+authorized. See [CURRENT_STATE.md](CURRENT_STATE.md), [ROADMAP.md](ROADMAP.md),
+[results](experiments/2026-12-randomagent/README.md) and [rules](PROJECT_RULES.md).
 
-The sequence is reward extraction, PGN ingestion, puzzle ingestion, demonstration
-loss, dataset preparation, pretraining/evaluation, then continued RL with both
-demonstrations and online experience. See [ROADMAP.md](ROADMAP.md).
-There is a maximum budget of three controlled training attempts; none has run.
-No demonstration-assisted training or resulting strength improvement is reported. Actual full-game
-strength improvement is the success criterion; approximately 1200 Elo is a
-longer-term objective, not a rating achieved by this project. The detailed
-acceptance policy and limitations are in [ARCHITECTURE.md](ARCHITECTURE.md).
+## Evaluation experiments
 
-Historical commands below describe existing capabilities, not a request to rerun
-experiments. The completed ranking run achieved 10/141 greedy mates; specialized
-KQK pair fitting did not establish reliable global mate selection or general strength.
+The standalone evaluator does not change production agents or train networks.
+Use NEW output directories; checkpoints/full artifacts remain local and are not
+distributed in Git. These commands document completed protocols, not new approval.
+
+```powershell
+# 04 historical seeds/blocks (three saved checkpoints, neural and hybrid).
+python -m scripts.evaluate_mate_override --device cuda --output checkpoints/evaluations/NEW_04
+# 04B fixed master seed, 1,000 pairs on the final online checkpoint.
+python -m scripts.evaluate_mate_override --paired --device cuda --output checkpoints/evaluations/NEW_04B
+# 04C six new controls; reuse G from a completed compatible 04B directory.
+python -m scripts.evaluate_mate_override --controls checkpoints/evaluations/mate_override_04b_20261223_110602 --device cuda --output checkpoints/evaluations/NEW_04C
+```
+
+Immediate mates use exact one-ply terminal checks in original legal order. 04C's
+capture control uses highest victim value, uniform ties/fallback, and en passant.
+Rules are labeled controls, not learned abilities. Random learner choices use a
+private stream; opponent RNG consumption follows 04B. Different policies with common
+seeds need not share trajectories. D is a single freshly initialized seed-42 reference.
 
 ## Demonstration ingestion
 
@@ -158,8 +158,103 @@ Observations must be finite dense float32 `(18, 8, 8)` CPU/CUDA tensors without
 gradients. Nonterminal next states must share a device before stacking. The caller
 owns data selection, provenance, target synchronization and checkpoint scheduling.
 See [ARCHITECTURE.md](ARCHITECTURE.md#combined-demonstration-and-td-update-milestone-43)
-for validation, numerical limits and deferred experimental risks. This API has not
-yet been used for an experimental demonstration-assisted training run.
+for validation, numerical limits and deferred experimental risks. Attempts 1 and 2 used
+this API without changing its learning or reward semantics.
+
+## Local demonstration training runner
+
+[scripts/train_demonstrations.py](scripts/train_demonstrations.py) connects the existing
+ingestion, accepted-action preparation, spatial agent, checkpoint and balanced-color
+RandomAgent evaluation helpers. It starts a fresh model; it does not resume or download
+data. Use uncompressed local UTF-8 PGN and standard Lichess puzzle CSV files.
+Official exports are available from https://database.lichess.org/; decompress `.zst`
+archives externally and keep the selected local inputs fixed for the experiment.
+
+Preparation only (from the repository root, with the chess-rl environment active):
+
+```powershell
+python -m scripts.train_demonstrations --pgn data/local/human.pgn --puzzles data/local/puzzles.csv --max-games 300 --max-puzzles 3000 --max-records 30000 --holdout 0.1 --seed 42 --updates 0
+```
+
+This reports counts and prepares acceptance without constructing a model, optimizing,
+evaluating or writing a checkpoint. Selection follows file order, deduplicates whole
+identities and reserves a seeded hash-based holdout before flattening records. Caps
+include held-out items; the record cap is per source. An item that would exceed it
+stops that source without cutting its line. Importers still buffer one full item.
+Rejected items are counted, with the first five reasons per source printed; framing
+and I/O failures propagate. Puzzle counts are reported by mate length, without quotas.
+
+Executed attempt 1 command (6 December 2026); **do not rerun without approval**:
+
+```powershell
+python -m scripts.train_demonstrations --pgn data/local/human.pgn --puzzles data/local/puzzles.csv --max-games 300 --max-puzzles 3000 --max-records 30000 --holdout 0.1 --seed 42 --updates 5000 --human-fraction 0.75 --batch-size 32 --lr 0.0001 --gamma 0.99 --margin 0.1 --preference-weight 0.1 --target-every 250 --device cuda --log-every 100 --eval-seeds 54321 98765 --eval-per-color 50 --max-agent-steps 150 --checkpoint checkpoints/demonstrations/attempt_1.pt
+```
+
+Training hyperparameters and source proportions are explicit. Sampling is with
+replacement: 75% human is an expected frequency, not an exact per-batch quota.
+Within each source, records are uniform, so longer games contribute more examples.
+Acceptance is prepared once, retaining parent/record/accepted-ID association.
+Holdout identities are excluded from optimization; no puzzle-accuracy evaluator is added.
+
+Logs report interval-mean losses, cumulative update/record throughput and elapsed
+optimization time, excluding preparation and evaluation. CUDA timing synchronizes
+at reporting boundaries. Initial and final policies each play two independently seeded
+balanced blocks. With the command above, each block is 100 games (50 per color).
+Wins, draws, losses and truncations are separate; the experimental target is at least
+70% outright wins in **each** block, not a draw-weighted score or a claimed result.
+
+The existing checkpoint format stores model/optimizer/target state, settings, selected
+identities/splits and evaluation results. Its replay buffer is empty. The checkpoint
+is saved before final evaluation and updated with final metrics afterward; existing
+checkpoint paths are rejected. No new dataset format, mixed replay or tuning loop is
+introduced. Seeded sampling does not promise bitwise CPU/CUDA equivalence. Whole-item
+separation does not remove shared positions or human/puzzle source-game overlap.
+Attempt 1 is complete; its checkpoint destination now exists. Complete execution
+output is retained in `checkpoints/demonstrations/attempt_1.log`, with the model in
+`checkpoints/demonstrations/attempt_1.pt`. All three original attempts are complete; no new optimization is authorized. The runner reports aggregate colors; read-only replay
+of its evaluations recovered the color breakdown documented in TRAINING_STATUS.md.
+
+Attempt 2 used the executed command above with only `--preference-weight 1.0`
+and `--checkpoint checkpoints/demonstrations/attempt_2.pt` changed. It started
+fresh from seed 42, without resuming attempt 1. Its complete log is
+[attempt_2.log](checkpoints/demonstrations/attempt_2.log); results and the repeated
+evaluation-only diagnostic are recorded in [TRAINING_STATUS.md](TRAINING_STATUS.md).
+Both checkpoint destinations now exist; do not overwrite or rerun without approval.
+
+## Online continuation runner (attempt 3 completed)
+
+[scripts/train_online.py](scripts/train_online.py) implements the fixed attempt-3
+protocol. The following command completed on 6 December 2026; do not rerun or overwrite:
+
+```powershell
+python -u -m scripts.train_online --parent checkpoints/demonstrations/attempt_1.pt --output-dir checkpoints/online/attempt_3 --device cuda
+```
+
+Policy and target weights are preserved; Adam and the 10,000-transition online
+replay start fresh. The fixed protocol uses 2,000 alternating-color episodes,
+150 learner decisions, batch 32, warm-up 1,000, learning rate 0.0001, gamma 0.99,
+existing PER and one update per learner decision after warm-up. Epsilon starts
+at 0.30, multiplies by 0.998 once per episode containing updates, and floors at
+0.05. Target synchronization is every 10 episodes; training seed is 67890.
+`bootstrap_truncation=True` retains legal next actions at artificial limits while
+preserving the existing -0.1 truncation penalty and all other rewards.
+
+The output directory must not exist. Progress is printed and appended to
+`progress.jsonl` every 25 episodes. Full checkpoints (including online replay,
+Adam, epsilon, RNG, parent provenance and holdout manifest) are saved every 100
+episodes, including episode 2,000. Evaluation JSON files and checkpoint metadata
+retain the loaded baseline and episodes 1,000 and 2,000: seeds 54321/98765,
+50 greedy games per color per seed, 150 decisions. Evaluation preserves training
+RNG, epsilon and model mode, uses separate replay, and performs no optimization.
+Checkpoints are saved before evaluation and updated with its results afterward.
+No best-checkpoint selection, early stopping, tuning or automatic resume is added.
+Final success requires at least 70 outright wins in each primary block.
+
+Attempt 3 completed 2,000 episodes and its scheduled baseline/1,000/2,000
+evaluations. Final primary wins were 11/100 and 13/100. The separate seed-20261206
+behavior/held-out tactical follow-up was not executed; subsequent 04/04B/04C
+evaluations provide different evidence, not that missing diagnostic. Preserve all
+original artifacts. See TRAINING_STATUS.md for the completed measurements.
 
 ## Experimental spatial diagnostic probe
 

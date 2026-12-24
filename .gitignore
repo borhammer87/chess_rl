@@ -32,3 +32,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+# Test cache and private local datasets
+.pytest_cache/
+/data/

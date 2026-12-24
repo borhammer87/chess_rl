@@ -1,4 +1,43 @@
-# DIAGNOSTICS
+# Diagnostics
+
+## Current evidence - December 2026 consolidation
+
+04B isolates the immediate-mate intervention: 121 neural versus 757 hybrid wins,
+636 converted outcomes, no lost original wins, all 1,000 prefixes verified. This
+establishes a conversion bottleneck for these trajectories, not its learning cause.
+Pure neural selection converted 121/4,564 encountered mate opportunities.
+
+04C: random+mate wins 524/1,000, capture+mate 853, fresh
+seed-42 reference+mate 204, demonstration policies 560 and
+671, online hybrid 757. Training contributes useful fallback behavior
+relative to the fresh reference and random control, but does not outperform the
+simple capture control. These are fixed-policy comparisons on common seeds, not
+proof of a unique causal learning mechanism or a training-seed population result.
+
+The parent hybrid encounters mate in 560 games versus 757 for
+the online hybrid on the same manifest. That supports better opportunity creation
+under the online policy, not stronger pure neural mate recognition. Hybrid games
+terminate at their first opportunity, so opportunity-game counts are comparable;
+raw repeated-visit counts from long neural games measure something different.
+
+Remaining 04B failures: 243 games, including 149 horizons, 53 repetitions, 21
+stalemates, 7 insufficient-material draws, 2 move-count draws and 11 defeats.
+Mean final advantage +11.31, median +11; 130 bare opposing kings, including 88
+with own rook/queen. Material classes are not proofs of winning positions.
+
+Next question: can a small, well-separated own-game dataset teach the existing
+network to select immediate mates on unseen positions without erasing prior skills?
+Exact rule labels, game/position-family separation, leakage checks, non-mate controls
+and retention metrics should precede training. Supervised learning is a proposal;
+afterstates require evidence. No next-phase implementation has begun.
+
+Full measurements: [TRAINING_STATUS.md](TRAINING_STATUS.md) and
+[compact evidence](experiments/2026-12-randomagent/README.md).
+
+## Historical diagnostic record
+
+All priorities, attempt budgets and proposed next steps below are dated history,
+not current instructions; CURRENT_STATE.md and PROJECT_RULES.md take precedence.
 
 ## Current disposition - 25 November 2026
 
@@ -780,8 +819,7 @@ mate-in-two and mate-in-three puzzles supply targeted tactical examples. A
 simplified DQfD-inspired objective can combine existing TD learning with a
 legal-action demonstration preference term, retaining the spatial model.
 The combined TD/preference update is now implemented and approved (milestone 4.3,
-6 December 2026); data selection and experimental settings still require approval.
-No demonstration-assisted experiment has tested this hypothesis yet. Offline
+6 December 2026). Approved attempt 1 has now tested this configuration; see below. Offline
 bootstrap overestimation, recorded-opponent mismatch, preference/return conflict,
 missing TD targets for accepted alternatives and observation aliasing remain risks.
 
@@ -793,4 +831,90 @@ accuracy are supporting evidence. Beating RandomAgent would establish this bound
 objective, not strength against competent players or an Elo rating.
 Approximately 1200 Elo is a longer-term aspiration, not an inferred rating.
 At most three controlled training attempts are allowed before review of the
-approach; no open-ended follow-up cycle is implied. No attempts have run yet.
+approach; no open-ended follow-up cycle is implied. Two attempts have run; one remains.
+
+## Demonstration attempt 1 - 6 December 2026
+
+Measured evidence: after 5,000 updates, outright wins rose from 1/100 to 10/100
+and from 1/100 to 9/100 in the two fixed balanced seed blocks. Combined losses
+fell from 22 to 3 and truncations from 169 to 55, while draws rose from 7 to 123.
+The 70-win-per-block target was not reached. The first/last 100-update mean TD
+loss fell from 0.114011 to 0.00939721 and preference loss from 0.171179 to 0.105342.
+Full measurements and provenance are in TRAINING_STATUS.md.
+
+Interpretation: this configuration improved observed outcomes against RandomAgent,
+but primarily shifted play toward draws rather than reliable wins. Lower training
+loss does not establish successful game conversion. The single initialization and
+two opponent seeds do not establish training-seed reproducibility, general tactical
+competence or an Elo rating. No ablation isolates human data, puzzles or the preference
+term as the cause. The retained holdout was not evaluated during the training run; the subsequent
+evaluation-only measurements below address position selection.
+
+Why wins remain low is unresolved. Existing bootstrap, distribution-mismatch,
+incomplete-supervision and generalization risks remain hypotheses, not diagnoses
+established by these aggregate results. Joint review should interpret the saved
+evidence before choosing any next attempt; no correction or extra training is implied.
+
+
+## Attempt 1 behavior evidence - 6 December 2026
+
+A new seed-20261206 balanced 100-game block produced 12 wins, no losses, 61 draws
+and 27 truncations. Of the draws, 57 were automatic fivefold repetitions, three
+stalemates and one insufficient-material ending. Mean final agent material was
++18.13 in draws and +10.00 in truncations; all 88 such games ended materially ahead.
+The agent selected mate in 12/266 encountered immediate-mate opportunities (4.51%),
+including repeated position visits. Examples show queen/king/knight shuffling while
+ahead and missed immediate mates; exact games and measurements are in TRAINING_STATUS.md.
+
+This supports a concrete behavioral description: the model often accumulates material
+against RandomAgent but fails to convert, repeatedly returning to positions instead.
+The draws here mostly come from automatic repetition, not stalemate or move-count
+rules. It does not show that the model intentionally seeks draws, or establish that
+material shaping, TD bootstrapping or preference weights caused this behavior.
+
+On 295 existing held-out puzzles, immediate-mate selection across mate-available
+recorded solver positions improved from 15/295 to 112/295. On the 151 mateIn1 first
+positions it improved from 7/151 to 43/151. First-action accepted selection was
+31/103 for mateIn2 and 7/41 for mateIn3. These are position-level results on supplied
+lines, not complete puzzle-solving success or verified handling of alternative lines.
+Game mate conversion (4.51%) remains much lower than held-out tactical-position mate
+selection (37.97%). Different position distributions and repeated game visits prevent
+treating these rates as a matched causal comparison; generalization remains a plausible
+limitation, not an isolated diagnosis. Holdout identity separation does not eliminate
+transpositions or shared source games.
+
+The result narrows joint review toward failure to choose available mates and to
+convert material advantages, while preserving uncertainty about the learning cause.
+No algorithm change, additional training or attempt-2 protocol follows automatically.
+Both remaining training attempts are intact.
+
+## Demonstration attempt 2 comparison - 6 December 2026
+
+The approved hypothesis was that demonstration preferences needed greater relative
+influence. Attempt 2 changed only preference_weight from 0.1 to 1.0, using fresh
+seed-42 initialization, identical data/splits and 5,000 updates. Original evaluation
+wins increased from 10/100 and 9/100 to 15/100 and 10/100, still far below 70 in each.
+On the repeated seed-20261206 behavior block, wins instead fell from 12 to 8,
+draws rose from 61 to 80, and truncations fell from 27 to 10. Fivefold draws rose
+from 57 to 70 and stalemates from 3 to 10. Mean final material rose from +16.11 to
++22.10, while encountered immediate-mate selection fell from 12/266 to 8/345.
+
+Held-out tactical selection improved: accepted first actions were 54/151, 38/103
+and 14/41 by mate length, versus 43/151, 31/103 and 7/41. Across all recorded
+mate-available positions, mating selection rose from 112/295 to 127/295. Final
+100-update unweighted preference loss fell from 0.105342 to 0.100619; TD loss was
+0.00989787 versus 0.00939721. Detailed counts and artifacts are in TRAINING_STATUS.md.
+
+Interpretation: greater preference influence improved this fixed tactical-position
+measurement, but did not solve conversion or demonstrate consistently better
+full-game outcomes. Material accumulation, repetition and missed available mates
+remain prominent. These are measurements, not proof of intentional draw seeking or
+a unique causal defect in TD learning. Evaluation policies visit different positions;
+same opponent seeds do not make those positions a matched sample. One training seed
+and three evaluation blocks cannot establish general strength or a reliable causal
+estimate. Supplied-line selection is not complete puzzle-solving accuracy.
+
+The 821.49 s training duration includes an unexplained 164.83 s interval; do not
+attribute the runtime difference to preference weighting without evidence. No
+algorithm, reward, architecture, dataset or runner changes were made. One controlled
+attempt remains, reserved for joint review; no third run or correction is authorized.
